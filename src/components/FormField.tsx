@@ -1,17 +1,20 @@
-import { Controller, type Control } from "react-hook-form";
+import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import type { z } from "zod";
-import { serviceSchema, type ServiceFormData } from "../schemas/serviceSchema";
 import { COLORS, SPACING } from "../theme";
 
-type FormFieldProps = {
-  control: Control<z.input<typeof serviceSchema>, unknown, ServiceFormData>;
-  name: keyof ServiceFormData;
+type FormFieldProps<TInput extends FieldValues, TOutput extends FieldValues> = {
+  control: Control<TInput, unknown, TOutput>;
+  name: FieldPath<TInput>;
   label: string;
-} & Pick<TextInputProps, "placeholder" | "keyboardType" | "multiline" | "autoCapitalize" | "autoCorrect">;
+} & Pick<TextInputProps, "placeholder" | "keyboardType" | "multiline" | "autoCapitalize" | "autoCorrect" | "onFocus">;
 
-// Conecta un campo al formulario y muestra debajo el error que devuelve Zod.
-export default function FormField({ control, name, label, ...inputProps }: FormFieldProps) {
+// Conecta un campo al formulario y muestra debajo su error de validación.
+export default function FormField<TInput extends FieldValues, TOutput extends FieldValues = TInput>({
+  control,
+  name,
+  label,
+  ...inputProps
+}: FormFieldProps<TInput, TOutput>) {
   return (
     <Controller
       control={control}
@@ -27,10 +30,7 @@ export default function FormField({ control, name, label, ...inputProps }: FormF
             placeholderTextColor={COLORS.placeholder}
             value={String(field.value ?? "")}
             onBlur={field.onBlur}
-            onChangeText={(text) => {
-              // El precio se escribe solo con dígitos; Zod valida su valor al enviar.
-              field.onChange(name === "price" ? text.replace(/\D/g, "") : text);
-            }}
+            onChangeText={field.onChange}
           />
           {fieldState.error && (
             <Text accessibilityRole="alert" style={styles.error}>

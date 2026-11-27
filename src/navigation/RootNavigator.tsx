@@ -11,6 +11,7 @@ import type {
 import HomeScreen from '../screens/HomeScreen';
 import CreateScreen from '../screens/CreateScreen';
 import DetailScreen from '../screens/DetailScreen';
+import EditScreen from '../screens/EditScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import { useFavoritesStore } from '../stores/favoritesStore';
 
@@ -35,6 +36,11 @@ function HomeStackNavigator() {
         name="CreateService"
         component={CreateScreen}
         options={{ title: 'Nuevo servicio' }}
+      />
+      <Stack.Screen
+        name="EditService"
+        component={EditScreen}
+        options={{ title: 'Editar servicio' }}
       />
     </Stack.Navigator>
   );

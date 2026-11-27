@@ -1,6 +1,7 @@
 
-import { useRoute, type RouteProp } from "@react-navigation/native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
+  Button,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,10 +18,9 @@ import type { HomeStackParamList } from "../navigation/types";
 import { services as previousServices } from "../data/mockData";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
-type DetailRouteProp = RouteProp<HomeStackParamList, "HomeDetail">;
+type DetailScreenProps = NativeStackScreenProps<HomeStackParamList, "HomeDetail">;
 
-export default function DetailScreen() {
-  const route = useRoute<DetailRouteProp>();
+export default function DetailScreen({ route, navigation }: DetailScreenProps) {
   const { id } = route.params;
 
   const favorite = useFavoritesStore((state) => state.favoriteIds.includes(id));
@@ -85,6 +85,16 @@ export default function DetailScreen() {
           </Text>
         </Pressable>
 
+        {!previousService && (
+          <View style={styles.editAction}>
+            <Button
+              title="Editar servicio"
+              color={COLORS.primary}
+              onPress={() => navigation.navigate("EditService", { id })}
+            />
+          </View>
+        )}
+
         <View style={styles.infoRow}>
           <Text style={styles.label}>Precio estimado</Text>
           <Text style={styles.price}>
@@ -147,6 +157,9 @@ const styles = StyleSheet.create({
   },
   favoriteButtonTextActive: {
     color: COLORS.text,
+  },
+  editAction: {
+    marginBottom: SPACING.lg,
   },
   infoRow: {
     flexDirection: "row",

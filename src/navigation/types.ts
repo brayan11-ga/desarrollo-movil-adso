@@ -9,6 +9,7 @@ export type Service = {
 export type HomeStackParamList = {
   HomeList: undefined;
   CreateService: undefined;
+  EditService: { id: string };
   HomeDetail: {
     id: string;
   };

@@ -46,14 +46,41 @@ test("rechaza nombre corto y campos obligatorios vacíos con mensajes en españo
 });
 
 test("rechaza precio vacío, cero, negativo o no numérico", () => {
-  for (const price of ["", "0", "-1", "texto", "Infinity"]) {
+  for (const price of ["", "0", "-500", "texto", "Infinity"]) {
     assert.equal(serviceSchema.safeParse({ ...validService, price }).success, false);
   }
 });
 
+test("rechaza decimales y formatos ambiguos de precio", () => {
+  for (const price of ["12.5", "12.0", "12,50", "1.000", "abc500", "1e3", "0x10", "+500", "1 000"]) {
+    const result = serviceSchema.safeParse({ ...validService, price });
+    assert.equal(result.success, false, `Precio aceptado: ${price}`);
+    assert.deepEqual(result.error.issues[0].path, ["price"]);
+  }
+});
+
+test("rechaza precios superiores al máximo entero seguro", () => {
+  const tooLarge = Number.MAX_SAFE_INTEGER + 1;
+  for (const price of [tooLarge, String(tooLarge)]) {
+    assert.equal(serviceSchema.safeParse({ ...validService, price }).success, false);
+  }
+});
+
+test("acepta un precio con espacios exteriores y el máximo entero seguro", () => {
+  const paddedPrice = serviceSchema.parse({ ...validService, price: " 50000 " });
+  assert.equal(paddedPrice.price, 50000);
+
+  const maxPrice = serviceSchema.parse({ ...validService, price: String(Number.MAX_SAFE_INTEGER) });
+  assert.equal(maxPrice.price, Number.MAX_SAFE_INTEGER);
+});
+
 test("permite campos opcionales omitidos y valida la URL de imagen", () => {
   const { description, image, ...requiredFields } = validService;
-  assert.equal(serviceSchema.safeParse(requiredFields).success, true);
+  for (const input of [requiredFields, { ...requiredFields, description: "  ", image: "  " }]) {
+    const result = serviceSchema.parse(input);
+    assert.equal(result.description, "");
+    assert.equal(result.image, "");
+  }
   assert.equal(serviceSchema.safeParse(validService).success, true);
   assert.equal(serviceSchema.safeParse({ ...validService, image: "https://example.com/limpieza.jpg" }).success, true);
   assert.equal(serviceSchema.safeParse({ ...validService, image: "imagen incorrecta" }).success, false);
@@ -66,6 +93,7 @@ test("zodResolver entrega errores por campo y un precio numérico al validar", a
     name: "", description: "", category: "", price: "", duration: "", image: "incorrecta",
   }, undefined, options);
   assert.deepEqual(Object.keys(invalidResult.errors).sort(), ["category", "duration", "image", "name", "price"]);
+  assert.equal(invalidResult.errors.price.message, "Escribe el precio del servicio.");
 
   const validResult = await resolveForm(validService, undefined, options);
   assert.deepEqual(validResult.errors, {});

@@ -8,4 +8,3 @@ export interface Service {
   duration: string;
   image: string;
 }
-
