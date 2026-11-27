@@ -1,11 +1,13 @@
-
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useMemo, useState } from "react";
 import {
   FlatList,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  StatusBar as NativeStatusBar,
   StyleSheet,
   Text,
   TextInput,
@@ -16,6 +18,9 @@ import ItemCard from "../components/ItemCard";
 import { services } from "../data/mockData";
 import type { Service } from "../types";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
+
+const logo = require("../../assets/branding/logo.png");
+const androidNavigationBarSpace = 48;
 
 export default function HomeScreen() {
   const [searchText, setSearchText] = useState("");
@@ -35,7 +40,11 @@ export default function HomeScreen() {
   }, [searchText]);
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Service>) => <ItemCard service={item} />,
+    ({ item }: ListRenderItemInfo<Service>) => (
+      <View style={styles.column}>
+        <ItemCard service={item} />
+      </View>
+    ),
     [],
   );
 
@@ -48,13 +57,25 @@ export default function HomeScreen() {
     const query = searchText.trim();
 
     return (
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyTitle}>No encontramos servicios</Text>
-        <Text style={styles.emptyMessage}>
-          {query.length > 0
-            ? `No hay coincidencias para “${query}”. Prueba otro término o limpia la búsqueda.`
-            : "Por ahora no hay servicios disponibles."}
-        </Text>
+      <View style={styles.column}>
+        <View style={styles.emptyState}>
+          <View style={styles.emptyIcon} accessible={false}>
+            <View style={styles.emptyIconLens} />
+            <View style={styles.emptyIconHandle} />
+          </View>
+          <Text
+            accessibilityRole="header"
+            aria-level={3}
+            style={styles.emptyTitle}
+          >
+            No encontramos servicios
+          </Text>
+          <Text style={styles.emptyMessage}>
+            {query.length > 0
+              ? `No hay coincidencias para “${query}”. Prueba otro término o limpia la búsqueda.`
+              : "Por ahora no hay servicios disponibles."}
+          </Text>
+        </View>
       </View>
     );
   }, [searchText]);
@@ -62,15 +83,33 @@ export default function HomeScreen() {
   const listHeader = (
     <View>
       <View style={styles.header}>
-        <Text style={styles.brand}>CleanPro</Text>
-        <Text style={styles.title}>Servicios de limpieza</Text>
-        <Text style={styles.subtitle}>
-          Espacios limpios, tranquilidad para ti.
-        </Text>
+        <View style={[styles.column, styles.headerContent]}>
+          <View style={styles.brandRow}>
+            <Image
+              source={logo}
+              style={styles.logo}
+              resizeMode="contain"
+              accessible={false}
+            />
+            <Text style={styles.brand}>CleanPro</Text>
+          </View>
+          <Text accessibilityRole="header" style={styles.title}>
+            Tu espacio, impecable.
+          </Text>
+          <Text style={styles.subtitle}>
+            Servicios de limpieza pensados para tu tranquilidad.
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.searchSection}>
-        <Text style={styles.searchTitle}>¿Qué necesitas limpiar?</Text>
+      <View style={[styles.column, styles.searchSection]}>
+        <Text
+          accessibilityRole="header"
+          aria-level={2}
+          style={styles.searchTitle}
+        >
+          ¿Qué necesitas limpiar?
+        </Text>
         <View style={styles.searchField}>
           <TextInput
             accessibilityLabel="Buscar servicios de limpieza"
@@ -82,6 +121,7 @@ export default function HomeScreen() {
             placeholderTextColor={COLORS.placeholder}
             returnKeyType="search"
             style={styles.input}
+            underlineColorAndroid="transparent"
             value={searchText}
           />
           {searchText.length > 0 ? (
@@ -89,15 +129,27 @@ export default function HomeScreen() {
               accessibilityLabel="Limpiar búsqueda"
               accessibilityRole="button"
               onPress={() => setSearchText("")}
-              style={styles.clearButton}
+              style={({ pressed }) => [
+                styles.clearButton,
+                pressed && styles.clearButtonPressed,
+              ]}
             >
               <Text style={styles.clearButtonText}>Limpiar</Text>
             </Pressable>
           ) : null}
         </View>
-        <Text style={styles.resultCount}>
-          {filteredServices.length} de {services.length} servicios
-        </Text>
+        <View style={styles.catalogHeader}>
+          <Text
+            accessibilityRole="header"
+            aria-level={2}
+            style={styles.catalogTitle}
+          >
+            Nuestros servicios
+          </Text>
+          <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
+            {filteredServices.length} de {services.length} servicios
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -107,8 +159,11 @@ export default function HomeScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}
     >
+      <StatusBar style="dark" />
       <FlatList
+        style={styles.list}
         contentContainerStyle={styles.listContent}
+        contentInsetAdjustmentBehavior="always"
         data={filteredServices}
         ItemSeparatorComponent={renderSeparator}
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -116,7 +171,9 @@ export default function HomeScreen() {
         keyExtractor={(item) => item.id}
         ListEmptyComponent={renderEmptyState}
         ListFooterComponent={
-          <Text style={styles.footer}>Calidad y confianza en cada espacio.</Text>
+          <Text style={[styles.column, styles.footer]}>
+            Calidad y confianza en cada espacio.
+          </Text>
         }
         ListHeaderComponent={listHeader}
         onScrollBeginDrag={() => Keyboard.dismiss()}
@@ -137,95 +194,194 @@ function normalizeSearch(value: string): string {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: COLORS.primarySoft,
+    paddingTop: Platform.OS === "android" ? NativeStatusBar.currentHeight : 0,
+  },
+  list: {
+    flex: 1,
     backgroundColor: COLORS.background,
   },
   listContent: {
     flexGrow: 1,
-    paddingBottom: SPACING.section,
+    paddingBottom:
+      SPACING.heroBottom +
+      (Platform.OS === "android" ? androidNavigationBarSpace : 0),
+  },
+  column: {
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    paddingHorizontal: SPACING.xl,
   },
   header: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.xxl,
+    backgroundColor: COLORS.primarySoft,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  headerContent: {
     paddingTop: SPACING.heroTop,
     paddingBottom: SPACING.heroBottom,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
   },
   brand: {
-    color: COLORS.primarySoft,
-    fontSize: TYPOGRAPHY.size.subtitle,
-    fontWeight: TYPOGRAPHY.weight.bold,
-    marginBottom: SPACING.lg,
+    flexShrink: 1,
+    color: COLORS.primary,
+    fontSize: TYPOGRAPHY.size.brand,
+    lineHeight: TYPOGRAPHY.lineHeight.brand,
+    fontWeight: TYPOGRAPHY.weight.heavy,
   },
   title: {
-    color: COLORS.onPrimary,
+    color: COLORS.text,
     fontSize: TYPOGRAPHY.size.title,
+    lineHeight: TYPOGRAPHY.lineHeight.title,
     fontWeight: TYPOGRAPHY.weight.heavy,
+    letterSpacing: -0.8,
     marginBottom: SPACING.sm,
   },
   subtitle: {
+    maxWidth: 320,
     color: COLORS.subtitle,
     fontSize: TYPOGRAPHY.size.subtitle,
     lineHeight: TYPOGRAPHY.lineHeight.subtitle,
   },
   searchSection: {
-    paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.section,
-    paddingBottom: SPACING.lg,
   },
   searchTitle: {
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     marginBottom: SPACING.md,
   },
   searchField: {
-    minHeight: 52,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
+    columnGap: SPACING.xs,
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingLeft: SPACING.lg,
-    paddingRight: SPACING.sm,
+    borderRadius: 14,
+    paddingHorizontal: SPACING.xs,
   },
   input: {
     flex: 1,
-    minHeight: 50,
+    minWidth: 0,
+    minHeight: 52,
+    borderRadius: 10,
+    outlineColor: COLORS.primary,
+    outlineOffset: -2,
+    paddingHorizontal: SPACING.md,
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.subtitle,
   },
   clearButton: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.md,
+    minWidth: 64,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 10,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.primarySoft,
+  },
+  clearButtonPressed: {
+    transform: [{ scale: 0.98 }],
   },
   clearButtonText: {
-    color: COLORS.accent,
+    color: COLORS.primary,
     fontSize: TYPOGRAPHY.size.small,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
     fontWeight: TYPOGRAPHY.weight.semibold,
   },
+  catalogHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    columnGap: SPACING.md,
+    rowGap: SPACING.sm,
+    marginTop: SPACING.section,
+    marginBottom: SPACING.lg,
+  },
+  catalogTitle: {
+    flexShrink: 1,
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.sectionHeading,
+    lineHeight: TYPOGRAPHY.lineHeight.sectionHeading,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
   resultCount: {
-    color: COLORS.muted,
+    flexShrink: 1,
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     fontSize: TYPOGRAPHY.size.small,
-    marginTop: SPACING.sm,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    fontWeight: TYPOGRAPHY.weight.semibold,
   },
   separator: {
-    height: SPACING.md,
+    height: SPACING.lg,
   },
   emptyState: {
     alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 20,
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.section,
+  },
+  emptyIcon: {
+    width: 44,
+    height: 44,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 22,
+    marginBottom: SPACING.md,
+  },
+  emptyIconLens: {
+    position: "absolute",
+    top: 12,
+    left: 12,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  emptyIconHandle: {
+    position: "absolute",
+    top: 27,
+    left: 24,
+    width: 9,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: COLORS.primary,
+    transform: [{ rotate: "45deg" }],
   },
   emptyTitle: {
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     textAlign: "center",
     marginBottom: SPACING.sm,
   },
   emptyMessage: {
+    alignSelf: "stretch",
     color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.body,
     lineHeight: TYPOGRAPHY.lineHeight.body,
@@ -233,10 +389,9 @@ const styles = StyleSheet.create({
   },
   footer: {
     textAlign: "center",
-    color: COLORS.muted,
+    color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.small,
-    paddingHorizontal: SPACING.xxl,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    paddingTop: SPACING.section,
   },
 });

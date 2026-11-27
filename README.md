@@ -18,10 +18,10 @@ Empresa de limpieza residencial y comercial. El catálogo muestra servicios, cat
 
 ## Tecnologías
 
-- Expo `~57.0.30`
-- React `19.2.3`
-- React Native `0.86.3`
-- TypeScript `~6.0.3` con modo estricto
+- Expo SDK 58 (`expo` `58.1.0`)
+- React y React DOM `19.3.0`
+- React Native `0.88.1` y React Native Web `0.21.4`
+- TypeScript `6.0.3` con modo estricto
 - `pnpm` como gestor de paquetes
 
 ## Instalación y ejecución
@@ -29,15 +29,15 @@ Empresa de limpieza residencial y comercial. El catálogo muestra servicios, cat
 Desde la carpeta que contiene `package.json` (raíz de este proyecto):
 
 ```bash
-pnpm install
-pnpm start
+pnpm install --frozen-lockfile
+pnpm exec expo start --go --lan
 ```
 
-Después, abre el proyecto con Expo Go o un emulador. También puedes usar `pnpm android`, `pnpm ios` (requiere macOS y Xcode) o `pnpm web`.
+En Android, escanea el QR con una versión de Expo Go compatible con SDK 58 y conecta el teléfono y el equipo a la misma red. Si ya tienes un emulador Android abierto, pulsa `a` en la terminal. También puedes usar `pnpm android`, `pnpm ios` (requiere macOS y Xcode) o `pnpm web`.
 
 ## Pantalla y decisiones de diseño
 
-La pantalla principal conserva la identidad de CleanPro de la semana 1: encabezado verde oscuro, fondo claro y tarjetas blancas. El encabezado de bienvenida y el campo de búsqueda están en la cabecera de `FlatList`, para que formen parte del mismo desplazamiento que el catálogo. Los colores, tamaños de texto y espacios reutilizables viven en `src/theme/index.ts`.
+La pantalla principal retoma la identidad azul de la semana 1 con el logotipo original de CleanPro, un encabezado azul suave, títulos en azul profundo y tarjetas blancas. El encabezado de bienvenida, el buscador y el contador de resultados están en la cabecera de `FlatList` y se desplazan junto con el catálogo. Los colores, tamaños de texto y espacios reutilizables viven en `src/theme/index.ts`.
 
 El catálogo usa datos locales fijos, así que la pantalla no ofrece recarga de datos.
 
@@ -55,10 +55,8 @@ El catálogo usa datos locales fijos, así que la pantalla no ofrece recarga de 
 
 ## Capturas de evidencia
 
-No se incluyen capturas porque no se ejecutó la app en un dispositivo o emulador. Al ejecutar la aplicación, crea `evidencias/` dentro de esta carpeta y guarda allí:
+Estas capturas documentan la entrega original de la semana 2. Las capturas del rediseño en un dispositivo o emulador quedan pendientes.
 
-1. `evidencias/lista-servicios.png`: pantalla inicial con el catálogo.
-2. `evidencias/busqueda.png`: consulta escrita y resultados filtrados.
-3. `evidencias/sin-resultados.png`: consulta sin coincidencias y mensaje vacío.
-
-Puedes insertar cada imagen en esta sección con Markdown después de tomarlas.
+1. Pantalla inicial con el catálogo. [Lista de servicios](evidencias/lista-servicios.png)
+2. Consulta escrita y resultados filtrados. [Búsqueda](evidencias/busqueda.png)
+3. Consulta sin coincidencias y mensaje vacío. [Sin resultados](evidencias/sin-resultados.png)
