@@ -15,13 +15,13 @@ function normalizeService(service: ServiceResponse): Service {
   };
 }
 
-export async function getServices(): Promise<Service[]> {
-  const response = await apiClient.get<ServiceResponse[]>("/services");
+export async function getServices(signal?: AbortSignal): Promise<Service[]> {
+  const response = await apiClient.get<ServiceResponse[]>("/services", { signal });
   return response.data.map(normalizeService);
 }
 
-export async function getServiceById(id: string): Promise<Service> {
-  const response = await apiClient.get<ServiceResponse>(`/services/${encodeURIComponent(id)}`);
+export async function getServiceById(id: string, signal?: AbortSignal): Promise<Service> {
+  const response = await apiClient.get<ServiceResponse>(`/services/${encodeURIComponent(id)}`, { signal });
   return normalizeService(response.data);
 }
 

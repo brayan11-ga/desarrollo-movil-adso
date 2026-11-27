@@ -1,14 +1,15 @@
 
 import { NavigationContainer } from "@react-navigation/native";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import RootNavigator from "./src/navigation/RootNavigator";
+import { createAppQueryClient } from "./src/services/servicesQueries";
 import { useFavoritesStore } from "./src/stores/favoritesStore";
 import { COLORS, SPACING, TYPOGRAPHY } from "./src/theme";
 
 // Una sola caché para todas las pantallas mientras la app está abierta.
-const queryClient = new QueryClient();
+const queryClient = createAppQueryClient();
 
 export default function App() {
   return (

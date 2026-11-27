@@ -12,3 +12,9 @@ export const apiClient = axios.create({
     Accept: "application/json",
   },
 });
+
+export function isConnectionError(error: unknown): boolean {
+  return axios.isAxiosError(error) && !error.response && (
+    error.code === "ERR_NETWORK" || error.code === "ECONNABORTED" || error.code === "ETIMEDOUT"
+  );
+}

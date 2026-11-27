@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { isAxiosError } from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { StyleSheet, Text } from "react-native";
@@ -42,7 +41,7 @@ function EditServiceForm({ id, onSaved }: { id: string; onSaved: () => void }) {
     }
   }, [service, isReady, reset]);
 
-  if (!id || (isAxiosError(queryError) && queryError.response?.status === 404)) {
+  if (!id || service === null) {
     return <Text accessibilityRole="alert" style={styles.message}>Servicio no encontrado.</Text>;
   }
 

@@ -29,7 +29,7 @@ export default function FavoritesScreen() {
   const previousFavorites = previousServices.filter((service) =>
     favoriteIds.includes(service.id),
   );
-  const apiFavorites = (data ?? []).filter((service) =>
+  const apiFavorites = (data?.services ?? []).filter((service) =>
     favoriteIds.includes(service.id),
   );
   const favoriteServices = [...apiFavorites, ...previousFavorites];

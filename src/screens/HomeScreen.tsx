@@ -1,5 +1,5 @@
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../navigation/types";
@@ -19,6 +19,9 @@ import {
 import ItemCard from "../components/ItemCard";
 import ServiceQueryStatus from "../components/ServiceQueryStatus";
 import { useItems } from "../hooks/useItems";
+import { usePreferences } from "../hooks/usePreferences";
+import { isConnectionError } from "../services/api";
+import { getCatalogPage, getCatalogServices } from "../services/catalogView";
 import type { Service } from "../types";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 import { useFavoritesStore } from "../stores/favoritesStore";
@@ -33,27 +36,48 @@ export default function HomeScreen() {
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
 
   const [searchText, setSearchText] = useState("");
-  const { data, isLoading, isError, isFetching, refetch } = useItems();
+  const [requestedPage, setRequestedPage] = useState(1);
+  const listRef = useRef<FlatList<Service>>(null);
+  const { sortOrder, compactMode, itemsPerPage } = usePreferences();
+  const { data: catalog, isLoading, isError, isFetching, error, refetch } = useItems();
+  const data = catalog?.services;
 
-  const filteredServices = useMemo(() => {
-    const services = data ?? [];
-    const query = normalizeSearch(searchText);
+  const filteredServices = useMemo(
+    () => getCatalogServices(data ?? [], searchText, sortOrder),
+    [data, searchText, sortOrder],
+  );
+  const { currentPage, pageCount, pageServices } = useMemo(
+    () => getCatalogPage(filteredServices, requestedPage, itemsPerPage),
+    [filteredServices, requestedPage, itemsPerPage],
+  );
 
-    if (query.length === 0) {
-      return services;
-    }
+  useEffect(() => {
+    setRequestedPage(1);
+  }, [sortOrder, compactMode, itemsPerPage]);
 
-    return services.filter((service) =>
-      [service.name, service.description, service.category].some((field) =>
-        normalizeSearch(field).includes(query),
-      ),
-    );
-  }, [data, searchText]);
+  useEffect(() => {
+    setRequestedPage((page) => Math.min(page, Math.max(1, pageCount)));
+  }, [pageCount]);
+
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [currentPage]);
+
+  function changeSearch(text: string) {
+    setSearchText(text);
+    setRequestedPage(1);
+  }
+
+  function changePage(page: number) {
+    Keyboard.dismiss();
+    setRequestedPage(page);
+  }
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Service>) => (
       <ItemCard
         service={item}
+        compact={compactMode}
         isFavorite={favoriteIds.includes(item.id)}
         onToggleFavorite={() =>
           favoriteIds.includes(item.id)
@@ -67,7 +91,7 @@ export default function HomeScreen() {
         }
       />
     ),
-    [navigation, favoriteIds, addFavorite, removeFavorite],
+    [navigation, favoriteIds, addFavorite, removeFavorite, compactMode],
   );
 
   const renderSeparator = useCallback(
@@ -97,7 +121,9 @@ export default function HomeScreen() {
   if (isError) {
     return (
       <ServiceQueryStatus
-        message="No se pudo cargar el catálogo."
+        message={isConnectionError(error)
+          ? "No se pudo conectar y no hay un catálogo guardado disponible."
+          : "No se pudo cargar el catálogo."}
         onRetry={() => void refetch()}
       />
     );
@@ -113,6 +139,23 @@ export default function HomeScreen() {
         </Text>
       </View>
 
+      {catalog?.source === "storage" && (
+        <View style={styles.offlineNotice}>
+          <Text accessibilityLiveRegion="polite" style={styles.offlineTitle}>
+            Mostrando datos sin conexión
+          </Text>
+          <Text style={styles.offlineDate}>
+            Última descarga del catálogo: {new Date(catalog.updatedAt).toLocaleString("es-CO")}
+          </Text>
+          <Button
+            title="Reintentar conexión"
+            color={COLORS.primary}
+            disabled={isFetching}
+            onPress={() => void refetch()}
+          />
+        </View>
+      )}
+
       <View style={styles.searchSection}>
         <Button
           title="Nuevo servicio"
@@ -125,7 +168,7 @@ export default function HomeScreen() {
             accessibilityLabel="Buscar servicios de limpieza"
             autoCapitalize="none"
             clearButtonMode="never"
-            onChangeText={setSearchText}
+            onChangeText={changeSearch}
             onSubmitEditing={Keyboard.dismiss}
             placeholder="Busca por servicio o categoría"
             placeholderTextColor={COLORS.placeholder}
@@ -137,7 +180,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityLabel="Limpiar búsqueda"
               accessibilityRole="button"
-              onPress={() => setSearchText("")}
+              onPress={() => changeSearch("")}
               style={styles.clearButton}
             >
               <Text style={styles.clearButtonText}>Limpiar</Text>
@@ -157,8 +200,9 @@ export default function HomeScreen() {
       style={styles.container}
     >
       <FlatList<Service>
+        ref={listRef}
         contentContainerStyle={styles.listContent}
-        data={filteredServices}
+        data={pageServices}
         extraData={favoriteIds}
         ItemSeparatorComponent={renderSeparator}
         keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -176,16 +220,29 @@ export default function HomeScreen() {
         onScrollBeginDrag={() => Keyboard.dismiss()}
         renderItem={renderItem}
       />
+      {pageCount > 1 && (
+        <View style={styles.pagination}>
+          <Button
+            title="Anterior"
+            accessibilityLabel="Página anterior"
+            color={COLORS.primary}
+            disabled={currentPage === 1}
+            onPress={() => changePage(currentPage - 1)}
+          />
+          <Text accessibilityLiveRegion="polite" style={styles.pageLabel}>
+            Página {currentPage} de {pageCount}
+          </Text>
+          <Button
+            title="Siguiente"
+            accessibilityLabel="Página siguiente"
+            color={COLORS.primary}
+            disabled={currentPage === pageCount}
+            onPress={() => changePage(currentPage + 1)}
+          />
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
-}
-
-function normalizeSearch(value: string): string {
-  return value
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 }
 
 const styles = StyleSheet.create({
@@ -221,6 +278,25 @@ const styles = StyleSheet.create({
     color: COLORS.subtitle,
     fontSize: TYPOGRAPHY.size.subtitle,
     lineHeight: TYPOGRAPHY.lineHeight.subtitle,
+  },
+  offlineNotice: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 12,
+    marginHorizontal: SPACING.xl,
+    marginTop: SPACING.lg,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+  },
+  offlineTitle: {
+    color: COLORS.primary,
+    fontSize: TYPOGRAPHY.size.heading,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
+  offlineDate: {
+    color: COLORS.textSecondary,
+    fontSize: TYPOGRAPHY.size.small,
   },
   searchSection: {
     paddingHorizontal: SPACING.xl,
@@ -264,6 +340,23 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     fontSize: TYPOGRAPHY.size.small,
     marginTop: SPACING.sm,
+  },
+  pagination: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.surface,
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
+  },
+  pageLabel: {
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.body,
+    fontWeight: TYPOGRAPHY.weight.semibold,
   },
   separator: {
     height: SPACING.md,

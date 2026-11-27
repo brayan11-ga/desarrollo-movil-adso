@@ -1,26 +1,10 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const path = require("node:path");
 const { test } = require("node:test");
-const { compileFunction } = require("node:vm");
 const { zodResolver } = require("@hookform/resolvers/zod");
-const { MutationObserver, QueryClient, QueryObserver } = require("@tanstack/react-query");
+const reactQuery = require("@tanstack/react-query");
+const { MutationObserver, QueryClient, QueryObserver } = reactQuery;
 const axios = require("axios");
-const ts = require("typescript");
-
-function loadModule(relativePath, mocks = {}) {
-  const filename = path.join(__dirname, relativePath);
-  const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
-  });
-  const localModule = { exports: {} };
-  compileFunction(compiled.outputText, ["require", "module", "exports"], { filename })(
-    (name) => Object.hasOwn(mocks, name) ? mocks[name] : require(name),
-    localModule,
-    localModule.exports,
-  );
-  return localModule.exports;
-}
+const loadModule = require("./helpers/loadModule.cjs");
 
 const { getServiceFormValues, serviceSchema } = loadModule("../src/schemas/serviceSchema.ts");
 const existingService = {
@@ -35,16 +19,27 @@ const existingService = {
 const { id, ...existingFields } = existingService;
 const catalogKey = ["services"];
 const detailKey = ["services", id];
+const catalog = (services) => ({ services, source: "server", updatedAt: 1_700_000_000_000 });
 
-function createMutation(queryClient, updateService) {
+function createMutation(queryClient, updateService, getServices) {
+  const servicesQueries = loadModule("../src/services/servicesQueries.ts", {
+    "../storage/servicesCache": {
+      createServicesSnapshot: (services) => ({ services, updatedAt: 1_700_000_000_000 }),
+      readServicesCache: async () => null,
+      saveServicesCache: async () => true,
+    },
+    "./api": {},
+    "./servicesApi": { getServices },
+  });
   const { useUpdateItem } = loadModule("../src/hooks/useUpdateItem.ts", {
     "@tanstack/react-query": {
       useQueryClient: () => queryClient,
       useMutation: (options) => new MutationObserver(queryClient, options),
     },
     "../services/servicesApi": { updateService },
+    "../services/servicesQueries": servicesQueries,
   });
-  return useUpdateItem();
+  return { mutation: useUpdateItem(), catalogOptions: servicesQueries.catalogQueryOptions };
 }
 
 test("precarga los seis campos y valida el payload de edición con el resolver real", async () => {
@@ -82,7 +77,7 @@ test("actualiza lista y detalle sin perder el ID favorito ni aceptar respuestas 
   t.after(() => queryClient.clear());
   const other = { ...existingService, id: "another", name: "Limpieza de ventanas" };
   const updated = { ...existingService, name: "Oficinas y salas" };
-  queryClient.setQueryData(catalogKey, [existingService, other]);
+  queryClient.setQueryData(catalogKey, catalog([existingService, other]));
   queryClient.setQueryData(detailKey, existingService);
   queryClient.setQueryData(["services", other.id], other);
 
@@ -90,7 +85,7 @@ test("actualiza lista y detalle sin perder el ID favorito ni aceptar respuestas 
   const requests = Promise.allSettled([
     queryClient.fetchQuery({ queryKey: catalogKey, queryFn: async () => {
       await previousResponse.promise;
-      return [existingService, other];
+      return catalog([existingService, other]);
     } }),
     queryClient.fetchQuery({ queryKey: detailKey, queryFn: async () => {
       await previousResponse.promise;
@@ -100,7 +95,7 @@ test("actualiza lista y detalle sin perder el ID favorito ni aceptar respuestas 
   assert.equal(queryClient.getQueryState(catalogKey).fetchStatus, "fetching");
   assert.equal(queryClient.getQueryState(detailKey).fetchStatus, "fetching");
 
-  const mutation = createMutation(queryClient, async (serviceId) => {
+  const { mutation } = createMutation(queryClient, async (serviceId) => {
     assert.equal(serviceId, id);
     return updated;
   });
@@ -112,9 +107,9 @@ test("actualiza lista y detalle sin perder el ID favorito ni aceptar respuestas 
   await requests;
   await new Promise(setImmediate);
 
-  const catalog = queryClient.getQueryData(catalogKey);
-  assert.deepEqual(catalog, [updated, other]);
-  assert.deepEqual(catalog.filter((item) => item.id === id), [updated]);
+  const result = queryClient.getQueryData(catalogKey);
+  assert.deepEqual(result, catalog([updated, other]));
+  assert.deepEqual(result.services.filter((item) => item.id === id), [updated]);
   assert.deepEqual(queryClient.getQueryData(detailKey), updated);
   assert.deepEqual(queryClient.getQueryData(["services", other.id]), other);
 });
@@ -126,19 +121,18 @@ test("refresca el catálogo activo cuando todavía no contiene el servicio", { t
   const firstRequest = Promise.withResolvers();
   const loaded = Promise.withResolvers();
   let requests = 0;
-  const observer = new QueryObserver(queryClient, {
-    queryKey: catalogKey,
-    queryFn: () => ++requests === 1 ? firstRequest.promise : Promise.resolve([updated]),
-  });
+  const { mutation, catalogOptions } = createMutation(queryClient, async () => updated, () => (
+    ++requests === 1 ? firstRequest.promise : Promise.resolve([updated])
+  ));
+  const observer = new QueryObserver(queryClient, catalogOptions);
   t.after(observer.subscribe((result) => {
     if (result.isSuccess) loaded.resolve(result.data);
   }));
 
-  const mutation = createMutation(queryClient, async () => updated);
   await mutation.mutate({ id, data: { ...existingFields, price: updated.price } });
   firstRequest.resolve([existingService]);
 
-  assert.deepEqual(await loaded.promise, [updated]);
+  assert.deepEqual(await loaded.promise, catalog([updated]));
   assert.equal(requests, 2);
   assert.deepEqual(queryClient.getQueryData(detailKey), updated);
 });

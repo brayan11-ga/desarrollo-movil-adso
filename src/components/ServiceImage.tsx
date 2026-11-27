@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { COLORS } from "../theme";
 
@@ -8,7 +9,9 @@ interface ServiceImageProps {
 }
 
 export default function ServiceImage({ uri, name, height }: ServiceImageProps) {
-  if (!uri.trim()) {
+  const [failedUri, setFailedUri] = useState<string>();
+
+  if (!uri.trim() || uri === failedUri) {
     return (
       <View style={[styles.placeholder, { height }]}>
         <Text style={styles.caption}>Sin imagen</Text>
@@ -22,6 +25,7 @@ export default function ServiceImage({ uri, name, height }: ServiceImageProps) {
       style={{ width: "100%", height }}
       resizeMode="cover"
       accessibilityLabel={name}
+      onError={() => setFailedUri(uri)}
     />
   );
 }
