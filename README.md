@@ -18,19 +18,19 @@ Empresa de limpieza residencial y comercial. El catálogo presenta servicios fic
 - Envío de `id` y `name` mediante parámetros de navegación tipados.
 - Agregar y quitar favoritos desde las tarjetas o el detalle.
 - Estado global de favoritos con Zustand y persistencia con AsyncStorage.
-- Badge en la pestaña Favoritos con el total guardado; se oculta cuando está vacío.
-- Pantalla de carga mientras se recuperan los favoritos y reintento si falla la lectura.
+- Badge en la pestaña Favoritos que cuenta los servicios guardados que siguen en el catálogo. Se oculta cuando el total es cero.
+- Pantalla de carga con la marca CleanPro mientras se recuperan los favoritos.
 
 ## Tecnologías
 
-- Expo SDK `58.0.17`
+- Expo SDK 58 (`expo` `58.0.23`)
 - React `19.3.0`
-- React Native `0.88.0`
+- React Native `0.88.1` y React Native Web `0.21.4`
 - TypeScript `6.0.3`
-- React Navigation 7
-- Zustand 5
+- React Navigation `7.5.1`, Bottom Tabs y Native Stack `7.21.0`
+- Zustand `5.0.16`
 - AsyncStorage `2.2.0`
-- `@expo/vector-icons`
+- `@expo/vector-icons` `15.1.1` (Ionicons)
 - `pnpm`
 
 ## Instalación y ejecución
@@ -38,11 +38,11 @@ Empresa de limpieza residencial y comercial. El catálogo presenta servicios fic
 Desde la raíz del proyecto, ejecuta:
 
 ```bash
-pnpm install
-pnpm start
+pnpm install --frozen-lockfile
+pnpm exec expo start --go --lan
 ```
 
-Abre la aplicación en Expo Go o en un emulador compatible. También puedes utilizar `pnpm android`, `pnpm ios` o `pnpm web`, si estos comandos están configurados en `package.json`.
+En Android, conecta el teléfono y el equipo a la misma red y escanea el QR con Expo Go compatible con SDK 58. También puedes pulsar `a` con un emulador Android abierto. Para ejecutar en el navegador, usa `pnpm web`. [Versiones de Expo Go](https://expo.dev/go)
 
 ## Navegación
 
@@ -73,13 +73,15 @@ Obtiene los identificadores desde Zustand y resuelve los servicios contra el cat
 
 El middleware `persist` utiliza `createJSONStorage(() => AsyncStorage)` y la clave `cleanpro-favorites`. `partialize` guarda únicamente `favoriteIds`; los datos completos del catálogo, las acciones y el estado de hidratación no se almacenan.
 
-`onRehydrateStorage` controla los estados `loading`, `ready` y `error`. `App.tsx` espera a `ready` antes de montar la navegación para evitar listas vacías o corazones incorrectos durante el inicio. Si falla la lectura, muestra un reintento. El estado temporal de hidratación utiliza el setter original de Zustand para no escribir sobre los favoritos guardados.
+El indicador `_hasHydrated` inicia en `false`. Cuando `onRehydrateStorage` recibe el estado recuperado, llama a `setHasHydrated(true)`. `App.tsx` espera ese indicador para montar la navegación. Mientras tanto muestra el logotipo, el lema y el mensaje «Cargando favoritos…». Si la lectura falla antes de que el callback reciba el estado, la pantalla de carga puede permanecer visible.
 
-Las pantallas seleccionan únicamente los IDs, las acciones o el booleano que necesitan. `ItemCard` recibe el estado y el callback desde su pantalla. `RootNavigator` selecciona `favoriteIds.length` para actualizar `tabBarBadge` automáticamente.
+Las pantallas seleccionan únicamente los IDs, las acciones o el booleano que necesitan. `ItemCard` recibe el estado y el callback desde su pantalla. `RootNavigator` filtra el catálogo con `favoriteIds` y usa la longitud del resultado para actualizar `tabBarBadge`.
 
 ## Diseño y estructura
 
-La interfaz conserva la identidad visual de CleanPro: encabezado verde oscuro, fondo claro y tarjetas blancas. Los colores, tamaños de texto y espacios reutilizables se centralizan en `src/theme/index.ts`.
+La interfaz usa la identidad azul de CleanPro, con encabezados azul claro, texto azul profundo y tarjetas blancas. Los colores, tamaños de texto y espacios se centralizan en `src/theme/index.ts`. El logotipo y los iconos de aplicación se reutilizan desde `assets/branding/`.
+
+Las pestañas muestran iconos rellenos y fondo azul suave en la opción activa. Favoritos tiene un badge azul con texto blanco. Los corazones de las tarjetas tienen una zona táctil de 48 × 48 dp y un icono que cambia de contorno a relleno al guardar un servicio. El botón del detalle refleja el mismo estado.
 
 El catálogo utiliza datos locales de prueba y no requiere conexión a una API externa.
 
@@ -104,31 +106,16 @@ README.md
 
 ```bash
 pnpm typecheck
+pnpm exec tsc --noEmit
 pnpm test
-pnpm dlx expo-doctor
+pnpm exec expo install --check
 ```
 
-Las pruebas usan el ejecutor de Node.js, el store real y Zustand. Solo sustituyen AsyncStorage por almacenamiento asíncrono en memoria. Comprueban acciones inmutables, ausencia de duplicados, persistencia exclusiva de IDs, restauración en otra instancia, lectura demorada, errores, reintento y suscripción al total.
-
-Resultados de esta entrega: TypeScript sin errores, ocho pruebas aprobadas y exportación del bundle Android con Metro completada (967 módulos). La exportación comprueba la resolución de imports y assets; no ejecuta la aplicación en Android.
-
-Estas pruebas no validan el almacenamiento nativo ni sustituyen cerrar completamente la aplicación y abrirla nuevamente en Android.
-
-La ejecución de Expo Doctor durante esta entrega aprobó 19 de 20 controles. Detectó diferencias en versiones ya declaradas antes de la migración:
-
-| Paquete | Instalado | Esperado por Doctor |
-| --- | --- | --- |
-| `expo` | `58.0.17` | `~58.0.23` |
-| `expo-font` | `58.0.9` | `~58.0.11` |
-| `react-native` | `0.88.0` | `0.88.1` |
-| `react-native-safe-area-context` | `5.10.1` | `~5.11.1` |
-| `react-native-screens` | `4.30.0` | `~4.30.1` |
-
-La alineación de estas versiones queda pendiente; esta migración conserva las dependencias y el lockfile existentes.
+El script `pnpm test` ejecuta `node --test tests/*.test.cjs`. El patrón no encuentra archivos en la rama y el comando informa cero pruebas. La verificación de persistencia nativa se realiza con el procedimiento manual en Android.
 
 ### Comprobación manual en Android
 
-1. Ejecuta `pnpm start` y abre el proyecto en Expo Go compatible o usa `pnpm android` con un emulador configurado.
+1. Ejecuta `pnpm exec expo start --go --lan` y abre el proyecto con Expo Go compatible con SDK 58 en un dispositivo o emulador Android.
 2. Comprueba la búsqueda por nombre, categoría y descripción, incluidas tildes y limpieza de consulta.
 3. Pulsa el corazón de dos tarjetas. Confirma que no se abre el detalle, que los corazones cambian y que el badge indica `2`.
 4. Abre Favoritos. Comprueba los mismos dos servicios y abre uno de sus detalles. Verifica nombre, imagen, precio y duración.
@@ -142,7 +129,7 @@ Estas comprobaciones manuales quedan pendientes hasta ejecutarse en un dispositi
 
 ## Capturas de evidencia
 
-Las capturas de pantalla se almacenan en la carpeta `screenshots/`, ubicada en la raíz del proyecto. Screenshots de evidencia de la semana 04.
+Las capturas de `screenshots/` documentan la Semana 04 antes del rediseño azul. Las capturas actualizadas quedan pendientes.
 
 ### 01 — Pantalla principal
 
