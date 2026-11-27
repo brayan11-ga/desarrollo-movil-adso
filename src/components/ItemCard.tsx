@@ -14,13 +14,17 @@ import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 interface ItemCardProps {
   service: Service;
   isFavorite: boolean;
+  compact?: boolean;
   onToggleFavorite: () => void;
   onPress: () => void;
 }
 
+const FAVORITE_BUTTON_SIZE = 44;
+
 export default function ItemCard({
   service,
   isFavorite,
+  compact = false,
   onToggleFavorite,
   onPress,
 }: ItemCardProps) {
@@ -28,11 +32,37 @@ export default function ItemCard({
     <Pressable
       style={({ pressed }: PressableStateCallbackType) => [
         styles.card,
+        compact && styles.compactCard,
         pressed && styles.cardPressed,
       ]}
       onPress={onPress}
     >
-      <ServiceImage uri={service.image} name={service.name} height={170} />
+      {!compact && <ServiceImage uri={service.image} name={service.name} height={170} />}
+
+      <View style={[styles.content, compact && styles.compactContent]}>
+        <View style={[styles.heading, compact && styles.compactHeading]}>
+          <Text style={[styles.name, compact && styles.compactName]}>{service.name}</Text>
+
+          {!compact && (
+            <View style={styles.categoryBadge}>
+              <Text style={styles.category}>{service.category}</Text>
+            </View>
+          )}
+        </View>
+
+        {!compact && <Text style={styles.description}>{service.description}</Text>}
+
+        <View style={styles.footer}>
+          <View>
+            {!compact && <Text style={styles.priceLabel}>Precio estimado</Text>}
+            <Text style={[styles.price, compact && styles.compactPrice]}>
+              ${service.price.toLocaleString("es-CO")}
+            </Text>
+          </View>
+
+          {!compact && <Text style={styles.duration}>{service.duration}</Text>}
+        </View>
+      </View>
 
       <Pressable
         accessibilityLabel={`${isFavorite ? "Quitar de" : "Agregar a"} favoritos: ${service.name}`}
@@ -51,29 +81,6 @@ export default function ItemCard({
           size={24}
         />
       </Pressable>
-
-      <View style={styles.content}>
-        <View style={styles.heading}>
-          <Text style={styles.name}>{service.name}</Text>
-
-          <View style={styles.categoryBadge}>
-            <Text style={styles.category}>{service.category}</Text>
-          </View>
-        </View>
-
-        <Text style={styles.description}>{service.description}</Text>
-
-        <View style={styles.footer}>
-          <View>
-            <Text style={styles.priceLabel}>Precio estimado</Text>
-            <Text style={styles.price}>
-              ${service.price.toLocaleString("es-CO")}
-            </Text>
-          </View>
-
-          <Text style={styles.duration}>{service.duration}</Text>
-        </View>
-      </View>
     </Pressable>
   );
 }
@@ -88,6 +95,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     overflow: "hidden",
   },
+  compactCard: {
+    marginBottom: 0,
+  },
   cardPressed: {
     opacity: 0.75,
     transform: [{ scale: 0.98 }],
@@ -95,15 +105,21 @@ const styles = StyleSheet.create({
   content: {
     padding: SPACING.card,
   },
+  compactContent: {
+    minHeight: FAVORITE_BUTTON_SIZE + SPACING.md * 2,
+    paddingVertical: SPACING.md,
+    paddingLeft: SPACING.lg,
+    paddingRight: FAVORITE_BUTTON_SIZE + SPACING.md * 2,
+  },
   favoriteButton: {
     position: "absolute",
     top: SPACING.md,
     right: SPACING.md,
-    minWidth: 44,
-    minHeight: 44,
+    minWidth: FAVORITE_BUTTON_SIZE,
+    minHeight: FAVORITE_BUTTON_SIZE,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
+    borderRadius: FAVORITE_BUTTON_SIZE / 2,
     backgroundColor: COLORS.surface,
   },
   heading: {
@@ -113,11 +129,17 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     marginBottom: SPACING.sm,
   },
+  compactHeading: {
+    marginBottom: SPACING.xs,
+  },
   name: {
     flex: 1,
     fontSize: TYPOGRAPHY.size.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     color: COLORS.text,
+  },
+  compactName: {
+    fontSize: TYPOGRAPHY.size.subtitle,
   },
   categoryBadge: {
     backgroundColor: COLORS.background,
@@ -150,6 +172,9 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.size.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     color: COLORS.accent,
+  },
+  compactPrice: {
+    fontSize: TYPOGRAPHY.size.body,
   },
   duration: {
     fontSize: TYPOGRAPHY.size.small,
