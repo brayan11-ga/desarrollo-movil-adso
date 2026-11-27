@@ -1,6 +1,6 @@
 # CleanPro
 
-Clean Pro es una aplicación móvil para consultar y registrar servicios de limpieza residencial y comercial.
+CleanPro es una aplicación móvil para consultar y registrar servicios de limpieza residencial y comercial.
 
 ## Semana 05
 
@@ -24,22 +24,42 @@ Cada servicio tiene `id`, `name`, `description`, `category`, `duration` e `image
 
 TanStack Query gestiona los datos de MockAPI. Zustand conserva los IDs favoritos en el dispositivo. Los favoritos guardados en semana 04 siguen abriendo sus fichas locales.
 
+### Interfaz y favoritos
+
+CleanPro utiliza azul claro, azul profundo y blanco. El tema centralizado alimenta el encabezado, el buscador, las tarjetas y los controles de navegación. `ServiceImage` muestra las imágenes remotas y presenta «Sin imagen» con un icono cuando la URL está vacía.
+
+Inicio, Detalle y Favoritos muestran mensajes de carga y permiten reintentar consultas fallidas. Los favoritos históricos se mantienen disponibles si falla el catálogo remoto. Al arrancar, la aplicación espera a que AsyncStorage recupere los favoritos. Si falla la lectura, la pantalla de hidratación permite reintentar.
+
+En semana 05 el badge cuenta todos los IDs almacenados. Puede superar el número de tarjetas visibles si un ID remoto deja de estar disponible. Conciliar ese conteo con el catálogo remoto y los favoritos históricos queda pendiente en una tarea funcional aparte.
+
+«Nuevo servicio» abre el formulario de seis campos. Nombre y precio son obligatorios. El botón «Guardar servicio» muestra «Guardando…» y queda deshabilitado durante el envío. El formulario distingue los errores de validación de los errores del servidor.
+
+### Versiones
+
+- Expo SDK 58 (`expo` `58.0.17`), React `19.3.0`, React Native `0.88.0` y React Native Web `0.21.4`.
+- Axios `1.21.0`, TanStack Query `5.106.1`, Zustand `5.0.16` y AsyncStorage `2.2.0`.
+- React Navigation `7.5.1`, Bottom Tabs y Native Stack `7.21.0`, `@expo/vector-icons` `15.1.1` y TypeScript `6.0.3`.
+
 ### Ejecutar la app
 
 Desde la raíz del proyecto:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm start
+pnpm exec expo start --go --lan
 ```
 
-Abre Expo Go con el código QR o pulsa `a` para usar un emulador Android. En Inicio puedes buscar, deslizar para actualizar y elegir «Nuevo servicio».
+Usa Expo Go compatible con SDK 58. Escanea el QR desde un teléfono en la misma red o pulsa `a` con un emulador Android abierto. Para la versión web, ejecuta `pnpm web`. En Inicio puedes buscar, deslizar para actualizar en móvil y elegir «Nuevo servicio».
+
+Ejecuta `pnpm typecheck` y `pnpm test` para verificar los tipos y las pruebas del store de favoritos incluidas en esta rama.
 
 ### Capturas de semana 05
 
 Pendientes: catálogo, detalle, formulario y catálogo después de crear un servicio.
 
-## Semana 04
+## Semana 04 (documentación histórica)
+
+Las secciones siguientes documentan la entrega previa y sus capturas. Las instrucciones de ejecución, las versiones y el diseño vigentes figuran en Semana 05.
 
 ## Dominio
 
