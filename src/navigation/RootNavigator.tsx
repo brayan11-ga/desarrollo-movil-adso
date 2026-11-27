@@ -13,6 +13,7 @@ import CreateScreen from '../screens/CreateScreen';
 import DetailScreen from '../screens/DetailScreen';
 import EditScreen from '../screens/EditScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import { useFavoritesStore } from '../stores/favoritesStore';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -77,6 +78,17 @@ export default function RootNavigator() {
           tabBarBadge: favoriteCount > 0 ? favoriteCount : undefined,
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="heart-outline" color={color} size={size} />
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          title: 'Configuración',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="settings-outline" color={color} size={size} />
           ),
         }}
       />
