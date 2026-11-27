@@ -26,6 +26,10 @@ expo-env.d.ts
 # EAS Build
 .eas/
 
+# Continuous Native Generation (Expo)
+/android/
+/ios/
+
 # =============================================================================
 # NODE.JS / JAVASCRIPT / TYPESCRIPT
 # =============================================================================

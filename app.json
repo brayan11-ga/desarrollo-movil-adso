@@ -9,11 +9,20 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.brayan11ga.cleanpro",
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
       "expo-status-bar",
-      "expo-font"
-    ]
+      "expo-font",
+      "expo-dev-client",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "704ce66f-3924-4573-b38d-86743fea66c7"
+      }
+    },
+    "owner": "brayan-11ga"
   }
 }
