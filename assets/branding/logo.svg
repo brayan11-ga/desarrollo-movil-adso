@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>CleanPro</title>
+  <rect id="background" width="128" height="128" fill="#0369A1"/>
+  <g id="mark">
+    <path d="M 73 37 C 68 33 62 31 55 31 C 36 31 22 46 22 64 C 22 82 36 97 55 97 C 69 97 80 90 86 80"
+      fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+    <path d="M 97 28 Q 99 42 113 44 Q 99 46 97 60 Q 95 46 81 44 Q 95 42 97 28 Z"
+      fill="#7DD3FC"/>
+  </g>
+</svg>
