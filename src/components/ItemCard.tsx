@@ -1,14 +1,13 @@
-
+import { Ionicons } from "@expo/vector-icons";
 import {
   Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import type { Service } from "../types";
-import type { PressableStateCallbackType } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 interface ItemCardProps {
@@ -25,143 +24,198 @@ export default function ItemCard({
   onPress,
 }: ItemCardProps) {
   return (
-    <Pressable
-      style={({ pressed }: PressableStateCallbackType) => [
-        styles.card,
-        pressed && styles.cardPressed,
-      ]}
-      onPress={onPress}
-    >
-      <Image
-        source={service.image}
-        style={styles.image}
-        resizeMode="cover"
-        accessibilityLabel={service.name}
-      />
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => pressed && styles.cardPressed}
+      >
+        <View style={styles.cardFrame}>
+          <View style={styles.imageFrame}>
+            <Image
+              source={service.image}
+              style={styles.image}
+              resizeMode="cover"
+              accessible={false}
+            />
+          </View>
+
+          <View style={styles.content}>
+            <View style={styles.heading}>
+              <Text style={styles.name}>{service.name}</Text>
+
+              <View style={styles.categoryBadge}>
+                <Text style={styles.category}>{service.category}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.description}>{service.description}</Text>
+
+            <View style={styles.footer}>
+              <View style={styles.priceGroup}>
+                <Text style={styles.priceLabel}>Precio estimado</Text>
+                <Text style={styles.price}>
+                  ${service.price.toLocaleString("es-CO")}
+                </Text>
+              </View>
+
+              <Text style={styles.duration}>{service.duration}</Text>
+            </View>
+          </View>
+        </View>
+      </Pressable>
 
       <Pressable
         accessibilityLabel={`${isFavorite ? "Quitar de" : "Agregar a"} favoritos: ${service.name}`}
         accessibilityRole="button"
         accessibilityState={{ selected: isFavorite }}
+        aria-pressed={isFavorite}
         onPress={(event) => {
-          // El corazón cambia favoritos sin abrir el detalle de la tarjeta.
           event.stopPropagation();
           onToggleFavorite();
         }}
-        style={styles.favoriteButton}
+        style={({ pressed }) => [
+          styles.favoriteButton,
+          isFavorite && styles.favoriteButtonActive,
+          pressed && styles.favoriteButtonPressed,
+        ]}
       >
         <Ionicons
           name={isFavorite ? "heart" : "heart-outline"}
-          color={COLORS.accent}
+          color={COLORS.primary}
           size={24}
+          aria-hidden
         />
       </Pressable>
-
-      <View style={styles.content}>
-        <View style={styles.heading}>
-          <Text style={styles.name}>{service.name}</Text>
-
-          <View style={styles.categoryBadge}>
-            <Text style={styles.category}>{service.category}</Text>
-          </View>
-        </View>
-
-        <Text style={styles.description}>{service.description}</Text>
-
-        <View style={styles.footer}>
-          <View>
-            <Text style={styles.priceLabel}>Precio estimado</Text>
-            <Text style={styles.price}>
-              ${service.price.toLocaleString("es-CO")}
-            </Text>
-          </View>
-
-          <Text style={styles.duration}>{service.duration}</Text>
-        </View>
-      </View>
-    </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    borderRadius: 20,
+    ...Platform.select({
+      android: {
+        elevation: 3,
+        shadowColor: COLORS.text,
+      },
+      default: {
+        boxShadow: [
+          { offsetX: 0, offsetY: 4, blurRadius: 12, color: `${COLORS.text}1A` },
+        ],
+      },
+    }),
+  },
+  cardFrame: {
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: COLORS.border,
-    marginHorizontal: SPACING.xl,
-    marginBottom: SPACING.md,
     overflow: "hidden",
   },
   cardPressed: {
-    opacity: 0.75,
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.99 }],
+  },
+  imageFrame: {
+    aspectRatio: 2,
+    backgroundColor: COLORS.primarySoft,
   },
   image: {
     width: "100%",
-    height: 170,
+    height: "100%",
   },
   content: {
     padding: SPACING.card,
   },
   favoriteButton: {
     position: "absolute",
+    zIndex: 1,
     top: SPACING.md,
     right: SPACING.md,
-    minWidth: 44,
-    minHeight: 44,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 22,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
+  },
+  favoriteButtonActive: {
+    backgroundColor: COLORS.primarySoft,
+  },
+  favoriteButtonPressed: {
+    transform: [{ scale: 0.96 }],
   },
   heading: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.sm,
+    columnGap: SPACING.md,
+    rowGap: SPACING.xs,
     marginBottom: SPACING.sm,
   },
   name: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     color: COLORS.text,
   },
   categoryBadge: {
+    flexShrink: 1,
     backgroundColor: COLORS.background,
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: 20,
+    borderRadius: 999,
   },
   category: {
     color: COLORS.primary,
     fontSize: TYPOGRAPHY.size.caption,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
     fontWeight: TYPOGRAPHY.weight.semibold,
   },
   description: {
     fontSize: TYPOGRAPHY.size.body,
     lineHeight: TYPOGRAPHY.lineHeight.body,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    columnGap: SPACING.md,
+    rowGap: SPACING.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: SPACING.md,
+  },
+  priceGroup: {
+    flexShrink: 1,
   },
   priceLabel: {
-    color: COLORS.muted,
+    color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.caption,
-    marginBottom: SPACING.xs,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
   },
   price: {
     fontSize: TYPOGRAPHY.size.heading,
-    fontWeight: TYPOGRAPHY.weight.bold,
-    color: COLORS.accent,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
+    fontWeight: TYPOGRAPHY.weight.heavy,
+    color: COLORS.primary,
   },
   duration: {
+    flexShrink: 1,
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     fontSize: TYPOGRAPHY.size.small,
-    color: COLORS.textSecondary,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    fontWeight: TYPOGRAPHY.weight.semibold,
   },
 });

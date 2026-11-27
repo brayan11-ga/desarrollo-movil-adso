@@ -1,7 +1,8 @@
-
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, View } from 'react-native';
 
 import type {
   HomeStackParamList,
@@ -13,17 +14,26 @@ import DetailScreen from '../screens/DetailScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import { useFavoritesStore } from '../stores/favoritesStore';
 import { services } from '../data/mockData';
+import { COLORS, TYPOGRAPHY } from '../theme';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 const Stack = createNativeStackNavigator<HomeStackParamList>();
 
 function HomeStackNavigator() {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        contentStyle: styles.scene,
+        headerStyle: styles.header,
+        headerTitleStyle: styles.headerTitle,
+        headerTintColor: COLORS.primary,
+        headerShadowVisible: true,
+      }}
+    >
       <Stack.Screen
         name="HomeList"
         component={HomeScreen}
-        options={{ title: 'Servicios' }}
+        options={{ title: 'Servicios', headerShown: false }}
       />
 
       <Stack.Screen
@@ -37,44 +47,110 @@ function HomeStackNavigator() {
 
 export default function RootNavigator() {
   // El badge se actualiza cuando cambia el total, sin suscribir todo el store.
-    const favoriteIds = useFavoritesStore(
-  (state) => state.favoriteIds
-);
-
-const favoriteCount = services.filter((service) =>
-  favoriteIds.includes(service.id)
-).length;
+  const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
+  const favoriteCount = services.filter((service) =>
+    favoriteIds.includes(service.id),
+  ).length;
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        tabBarActiveTintColor: '#61DAFB',
-        tabBarInactiveTintColor: '#777777',
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeStackNavigator}
-        options={{
-          title: 'Inicio',
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home-outline" color={color} size={size} />
-          ),
+    <>
+      <StatusBar style="dark" />
+      <Tab.Navigator
+        screenOptions={{
+          headerStyle: styles.header,
+          headerTitleStyle: styles.headerTitle,
+          sceneStyle: styles.scene,
+          tabBarStyle: styles.tabBar,
+          tabBarActiveTintColor: COLORS.primary,
+          tabBarInactiveTintColor: COLORS.muted,
+          tabBarLabelPosition: 'below-icon',
+          tabBarLabelStyle: styles.tabLabel,
+          tabBarIconSize: 23,
+          tabBarIconStyle: styles.tabIcon,
         }}
-      />
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeStackNavigator}
+          options={{
+            title: 'Inicio',
+            headerShown: false,
+            tabBarIcon: ({ focused, color, size }) => (
+              <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
+                <Ionicons
+                  name={focused ? 'home' : 'home-outline'}
+                  color={color}
+                  size={size}
+                  aria-hidden
+                />
+              </View>
+            ),
+          }}
+        />
 
-      <Tab.Screen
-        name="Favorites"
-        component={FavoritesScreen}
-        options={{
-          title: 'Favoritos',
-          tabBarBadge: favoriteCount > 0 ? favoriteCount : undefined,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="heart-outline" color={color} size={size} />
-          ),
-        }}
-      />
-    </Tab.Navigator>
+        <Tab.Screen
+          name="Favorites"
+          component={FavoritesScreen}
+          options={{
+            title: 'Favoritos',
+            tabBarBadge: favoriteCount > 0 ? favoriteCount : undefined,
+            tabBarBadgeStyle: styles.tabBadge,
+            tabBarIcon: ({ focused, color, size }) => (
+              <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
+                <Ionicons
+                  name={focused ? 'heart' : 'heart-outline'}
+                  color={color}
+                  size={size}
+                  aria-hidden
+                />
+              </View>
+            ),
+          }}
+        />
+      </Tab.Navigator>
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  scene: {
+    backgroundColor: COLORS.background,
+  },
+  header: {
+    backgroundColor: COLORS.surface,
+  },
+  headerTitle: {
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.brand,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
+  tabBar: {
+    backgroundColor: COLORS.surface,
+    borderTopColor: COLORS.border,
+    borderTopWidth: 1,
+    elevation: 0,
+    shadowOpacity: 0,
+  },
+  tabLabel: {
+    fontSize: TYPOGRAPHY.size.caption,
+    fontWeight: TYPOGRAPHY.weight.semibold,
+  },
+  tabBadge: {
+    color: COLORS.onPrimary,
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.surface,
+    borderWidth: 1,
+    fontSize: TYPOGRAPHY.size.caption,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
+  tabIcon: {
+    width: 52,
+    height: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 999,
+  },
+  tabIconActive: {
+    backgroundColor: COLORS.primarySoft,
+  },
+});
