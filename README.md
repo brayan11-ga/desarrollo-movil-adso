@@ -20,12 +20,12 @@ Empresa de limpieza residencial y comercial. El catálogo presenta servicios fic
 
 ## Tecnologías
 
-- Expo SDK `~58.0.17`
-- React `19.3.0`
-- React Native `0.88.0`
-- TypeScript `~6.0.3`
-- React Navigation 7
-- `@expo/vector-icons`
+- Expo SDK 58 (`expo` `58.0.17`, `expo-font` `58.0.9` y `expo-status-bar` `58.0.4`)
+- React y React DOM `19.3.0`
+- React Native `0.88.0` y React Native Web `0.21.4`
+- TypeScript `6.0.3` en modo estricto
+- React Navigation Native `7.5.1`, Bottom Tabs y Native Stack `7.21.0`
+- Ionicons mediante `@expo/vector-icons` `15.1.1`
 - `pnpm`
 
 ## Instalación y ejecución
@@ -33,11 +33,11 @@ Empresa de limpieza residencial y comercial. El catálogo presenta servicios fic
 Desde la raíz del proyecto, ejecuta:
 
 ```bash
-pnpm install
-pnpm start
+pnpm install --frozen-lockfile
+pnpm exec expo start --go --lan
 ```
 
-Abre la aplicación en Expo Go o en un emulador compatible. También puedes utilizar `pnpm android`, `pnpm ios` o `pnpm web`, si estos comandos están configurados en `package.json`.
+Escanea el QR con una versión de Expo Go compatible con SDK 58 desde un teléfono conectado a la misma red. Si ya tienes un emulador Android abierto, pulsa `a` en la terminal. También puedes utilizar `pnpm android`, `pnpm ios` (requiere macOS y Xcode) o `pnpm web`.
 
 ## Navegación
 
@@ -64,7 +64,11 @@ Permite consultar y gestionar los servicios favoritos mediante el contexto compa
 
 ## Diseño y estructura
 
-La interfaz conserva la identidad visual de CleanPro: encabezado verde oscuro, fondo claro y tarjetas blancas. Los colores, tamaños de texto y espacios reutilizables se centralizan en `src/theme/index.ts`.
+La interfaz retoma la identidad azul de CleanPro con el logotipo original, fondo azul claro, títulos en azul profundo y tarjetas blancas. Inicio reúne el encabezado de marca, el buscador y el contador de resultados dentro de `FlatList`. Los colores, tamaños de texto y espacios reutilizables se centralizan en `src/theme/index.ts`.
+
+La barra inferior utiliza un indicador azul suave para la pestaña activa y alterna iconos rellenos y de contorno. El encabezado del detalle conserva el regreso del Native Stack en azul principal. En Inicio, el encabezado de marca es el único visible.
+
+El detalle presenta una foto redondeada, la categoría y una tarjeta con precio estimado y duración. El botón de favoritos cambia de color e icono según el contexto. Favoritos reutiliza las tarjetas del catálogo y muestra un corazón con el mensaje de ayuda cuando la lista está vacía.
 
 El catálogo utiliza datos locales de prueba y no requiere conexión a una API externa.
 
@@ -99,7 +103,7 @@ README.md
 
 ## Capturas de evidencia
 
-Las capturas de pantalla se almacenan en la carpeta `screenshots/`, ubicada en la raíz del proyecto.
+Las capturas en `screenshots/` documentan la entrega original con la identidad verde, previa al rediseño. Las capturas actualizadas en dispositivo o emulador quedan pendientes.
 
 ### Inicio
 
