@@ -13,10 +13,11 @@ CleanPro es el proyecto integrador de desarrollo móvil del SENA para una empres
 
 ## Funcionalidades implementadas
 
-- **Creación y edición.** Desde Inicio, toca **Nuevo servicio**. Para editar un registro de la API, abre su detalle y toca **Editar servicio**. Ambos formularios comparten seis campos.
-- **Validación.** Nombre de mínimo dos caracteres, categoría y duración obligatorias. La descripción y la URL de imagen son opcionales. Los errores se muestran en español debajo del campo.
+- **Identidad visual CleanPro.** Paleta azul institucional (`#0369A1`, `#E0F2FE`, `#F0F9FF`), logotipo e íconos de marca en `assets/branding/` configurados en `app.json` y tema centralizado en `src/theme/index.ts`.
+- **Creación y edición.** Desde Inicio, toca **Nuevo servicio**. Para editar un registro de la API, abre su detalle y toca **Editar servicio** (los servicios históricos locales no habilitan edición). Ambos formularios comparten seis campos mediante `ServiceForm` y `FormField`.
+- **Validación.** Nombre de mínimo dos caracteres, categoría y duración obligatorias. La descripción y la URL de imagen son opcionales. Los errores se muestran en español debajo del campo con borde rojo (`#B91C1C`), fondo suave (`#FEF2F2`) e ícono de alerta.
 - **Precio en pesos colombianos.** Se ingresa un entero positivo sin puntos ni comas, por ejemplo `50000`. Zod admite espacios exteriores y rechaza vacíos, decimales, letras y valores superiores a `Number.MAX_SAFE_INTEGER`.
-- **Carga y guardado.** La edición distingue carga, error de consulta y servicio inexistente. Durante el envío aparece un indicador y se bloquean las pulsaciones repetidas. Ante un fallo, los valores se conservan para reintentar.
+- **Carga y guardado.** La edición distingue carga, error de consulta y servicio inexistente. Durante el envío el botón compartido muestra `ActivityIndicator`, texto **Guardando…** y bloquea pulsaciones repetidas. Ante un fallo, los valores se conservan para reintentar.
 - **Caché y navegación.** Después de crear o editar, la app vuelve a la pantalla anterior. TanStack Query actualiza los datos que consultan el catálogo, el detalle y Favoritos.
 - **Teclado virtual.** El área desplazable se ajusta al teclado y comprueba si necesita mover el campo enfocado. El botón de guardado sigue dentro del área desplazable.
 
@@ -39,7 +40,10 @@ CleanPro es el proyecto integrador de desarrollo móvil del SENA para una empres
 src/
 ├── components/
 │   ├── FormField.tsx
-│   └── ServiceForm.tsx
+│   ├── ItemCard.tsx
+│   ├── ServiceForm.tsx
+│   ├── ServiceImage.tsx
+│   └── ServiceQueryStatus.tsx
 ├── hooks/
 │   ├── useCreateItem.ts
 │   ├── useItemById.ts
@@ -53,10 +57,16 @@ src/
 ├── screens/
 │   ├── CreateScreen.tsx
 │   ├── DetailScreen.tsx
-│   └── EditScreen.tsx
-└── services/
-    ├── api.ts
-    └── servicesApi.ts
+│   ├── EditScreen.tsx
+│   ├── FavoritesScreen.tsx
+│   └── HomeScreen.tsx
+├── services/
+│   ├── api.ts
+│   └── servicesApi.ts
+├── stores/
+│   └── favoritesStore.ts
+└── theme/
+    └── index.ts
 tests/
 ├── favoritesStore.test.cjs
 ├── serviceEditing.test.cjs
