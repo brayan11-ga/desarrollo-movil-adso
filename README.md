@@ -295,27 +295,6 @@ Eliminación de favoritos, desaparición del contador y presentación del estado
 
 ### Evidencias históricas
 
-Capturas de versiones anteriores, conservadas como registro de la evolución del proyecto.
-
-#### Pantalla de inicio
-
-![Inicio](screenshots/01-home-tabs.png)
-
-#### Detalle del servicio
-
-![Detalle](screenshots/02-detalle-favorito.png)
-
-#### Favoritos y contador
-
-![Favoritos](screenshots/03-favoritos-badge.png)
-
-#### Persistencia mediante AsyncStorage
-
-![Persistencia](screenshots/04-persistencia-asyncstorage.png)
-
-
-### Evidencias históricas
-
 Capturas correspondientes a versiones anteriores de la aplicación, conservadas como registro de la evolución del proyecto:
 
 - [Pantalla de Inicio](screenshots/01-home-tabs.png).
