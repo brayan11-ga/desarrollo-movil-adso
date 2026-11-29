@@ -1,148 +1,80 @@
-# CleanPro
+# CleanPro — Semana 04
 
-CleanPro es una aplicación móvil de ejemplo para consultar servicios de una empresa de limpieza residencial y comercial. La Semana 04 conserva el catálogo, la búsqueda y la navegación existentes, y centraliza los favoritos en Zustand con persistencia local.
+## Descripción
 
-## Dominio
+Catálogo de limpieza residencial y comercial con favoritos compartidos y persistentes en el dispositivo.
 
-Empresa de limpieza residencial y comercial. El catálogo presenta servicios ficticios con categorías, descripciones, precios estimados en pesos colombianos y duración aproximada.
+## Objetivos de aprendizaje
+
+- Gestionar estado global con Zustand.
+- Persistir únicamente los IDs de favoritos mediante AsyncStorage.
+- Coordinar la hidratación con la lista de favoritos y su contador.
 
 ## Funcionalidades
 
-- Catálogo de 12 servicios mediante `FlatList`.
-- Búsqueda por nombre, descripción y categoría, sin distinguir mayúsculas ni tildes.
-- Limpieza de la consulta y mensaje personalizado cuando no hay resultados.
-- Ajuste de pantalla para el teclado.
-- Tarjetas reutilizables con información de los servicios.
-- Navegación por pestañas entre Inicio y Favoritos.
-- Navegación Stack desde el catálogo hasta el detalle de un servicio.
-- Envío de `id` y `name` mediante parámetros de navegación tipados.
-- Agregar y quitar favoritos desde las tarjetas o el detalle.
-- Estado global de favoritos con Zustand y persistencia con AsyncStorage.
-- Badge en la pestaña Favoritos que cuenta los servicios guardados que siguen en el catálogo. Se oculta cuando el total es cero.
-- Pantalla de carga con la marca CleanPro mientras se recuperan los favoritos.
+- Catálogo local con búsqueda, detalle y navegación por pestañas.
+- Alta y baja de favoritos desde las tarjetas y el detalle.
+- Recuperación de favoritos al iniciar, contador de servicios disponibles y reintento si falla la lectura.
 
 ## Tecnologías
 
-- Expo SDK 58 (`expo` `58.0.23`)
-- React `19.3.0`
-- React Native `0.88.1` y React Native Web `0.21.4`
-- TypeScript `6.0.3`
-- React Navigation `7.5.1`, Bottom Tabs y Native Stack `7.21.0`
-- Zustand `5.0.16`
-- AsyncStorage `2.2.0`
-- `@expo/vector-icons` `15.1.1` (Ionicons)
-- `pnpm`
+Expo 58.0.23, React Native 0.88.1, React 19.3.0, TypeScript 6.0.3, Zustand 5.0.16, AsyncStorage 2.2.0, React Navigation Native 7.5.1, Bottom Tabs 7.21.0 y Native Stack 7.21.0.
 
-## Instalación y ejecución
-
-Desde la raíz del proyecto, ejecuta:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm exec expo start --go --lan
-```
-
-En Android, conecta el teléfono y el equipo a la misma red y escanea el QR con Expo Go compatible con SDK 58. También puedes pulsar `a` con un emulador Android abierto. Para ejecutar en el navegador, usa `pnpm web`. [Versiones de Expo Go](https://expo.dev/go)
-
-## Navegación
-
-La aplicación utiliza dos niveles de navegación:
-
-- **Bottom Tabs:** permite cambiar entre Inicio y Favoritos.
-- **Native Stack:** permite navegar desde el catálogo hasta el detalle de un servicio.
-
-La navegación se encuentra tipada mediante `RootTabParamList` y `HomeStackParamList`. Desde Favoritos se abre el mismo detalle dentro del Stack de Inicio.
-
-## Pantallas
-
-### Inicio
-
-Presenta el catálogo de servicios y la búsqueda. Cada servicio permite acceder a su pantalla de detalle. El corazón de cada tarjeta agrega o quita el favorito sin abrir el detalle.
-
-### Detalle del servicio
-
-Muestra la información del servicio seleccionado y recibe su identificador y nombre mediante parámetros tipados. Su botón permite agregar o quitar el favorito y refleja los cambios del estado global.
-
-### Favoritos
-
-Obtiene los identificadores desde Zustand y resuelve los servicios contra el catálogo existente. Permite quitar un favorito desde la tarjeta o abrir su detalle.
-
-## Estado global y persistencia
-
-`src/stores/favoritesStore.ts` es la única fuente de favoritos. Usa `create<FavoritesStore>()`, el estado `favoriteIds: string[]` y las acciones inmutables `addFavorite(id)` y `removeFavorite(id)`. Agregar un ID existente no lo duplica.
-
-El middleware `persist` utiliza `createJSONStorage(() => AsyncStorage)` y la clave `cleanpro-favorites`. `partialize` guarda únicamente `favoriteIds`; los datos completos del catálogo, las acciones y el estado de hidratación no se almacenan.
-
-El indicador `_hasHydrated` inicia en `false`. Cuando `onRehydrateStorage` recibe el estado recuperado, llama a `setHasHydrated(true)`. `App.tsx` espera ese indicador para montar la navegación. Mientras tanto muestra el logotipo, el lema y el mensaje «Cargando favoritos…». Si la lectura falla antes de que el callback reciba el estado, la pantalla de carga puede permanecer visible.
-
-Las pantallas seleccionan únicamente los IDs, las acciones o el booleano que necesitan. `ItemCard` recibe el estado y el callback desde su pantalla. `RootNavigator` filtra el catálogo con `favoriteIds` y usa la longitud del resultado para actualizar `tabBarBadge`.
-
-## Diseño y estructura
-
-La interfaz usa la identidad azul de CleanPro, con encabezados azul claro, texto azul profundo y tarjetas blancas. Los colores, tamaños de texto y espacios se centralizan en `src/theme/index.ts`. El logotipo y los iconos de aplicación se reutilizan desde `assets/branding/`.
-
-Las pestañas muestran iconos rellenos y fondo azul suave en la opción activa. Favoritos tiene un badge azul con texto blanco. Los corazones de las tarjetas tienen una zona táctil de 48 × 48 dp y un icono que cambia de contorno a relleno al guardar un servicio. El botón del detalle refleja el mismo estado.
-
-El catálogo utiliza datos locales de prueba y no requiere conexión a una API externa.
-
-Estructura principal:
+## Arquitectura del proyecto
 
 ```text
-src/
-├── components/
-├── data/
-├── navigation/
-├── screens/
-├── stores/
-├── theme/
-└── types/
-
-
-App.tsx
-README.md
+App.tsx          Control de hidratación y entrada a navegación
+src/stores/      Estado global y persistencia de IDs
+src/navigation/  Pestañas, rutas tipadas y contador
+src/screens/     Catálogo, detalle y favoritos
+src/components/  Tarjetas y acción de favorito
+src/data/        Catálogo local
+src/theme/       Estilos compartidos
+tests/           Store real con AsyncStorage simulado
 ```
 
-## Verificación de la Semana 04
+## Instalación
 
-```bash
+```powershell
+pnpm install --frozen-lockfile
+```
+
+## Ejecución
+
+Ejecuta `pnpm start` y abre el proyecto con Expo Go compatible con SDK 58. Para Android conectado por USB, también puedes usar `pnpm android`.
+
+## Decisiones técnicas
+
+Zustand persiste solo `favoriteIds` con la clave `cleanpro-favorites`. El inicio distingue `loading`, `ready` y `error`. Si falla la lectura, Reintentar vuelve a leer y conserva el contenido guardado, incluso ante JSON inválido. El contador y Favoritos resuelven los IDs contra el catálogo local. La lista se actualiza con el arreglo derivado que recibe en `data`.
+
+## Pruebas
+
+```powershell
 pnpm typecheck
-pnpm exec tsc --noEmit
 pnpm test
 pnpm exec expo install --check
+git diff --check
 ```
 
-El script `pnpm test` ejecuta `node --test tests/*.test.cjs`. El patrón no encuentra archivos en la rama y el comando informa cero pruebas. La verificación de persistencia nativa se realiza con el procedimiento manual en Android.
+TypeScript, Git y las ocho pruebas de Node pasaron. Las pruebas cubren alta, baja, duplicados, inmutabilidad, IDs persistidos, reinicio, lectura diferida, fallos, reintento y suscripción al total. La comprobación de Expo devolvió recomendaciones de versiones.
 
-### Comprobación manual en Android
+En Microsoft Edge se comprobó agregar un favorito y recuperarlo después de recargar la página.
 
-1. Ejecuta `pnpm exec expo start --go --lan` y abre el proyecto con Expo Go compatible con SDK 58 en un dispositivo o emulador Android.
-2. Comprueba la búsqueda por nombre, categoría y descripción, incluidas tildes y limpieza de consulta.
-3. Pulsa el corazón de dos tarjetas. Confirma que no se abre el detalle, que los corazones cambian y que el badge indica `2`.
-4. Abre Favoritos. Comprueba los mismos dos servicios y abre uno de sus detalles. Verifica nombre, imagen, precio y duración.
-5. Quita y vuelve a agregar ese favorito desde el detalle. Confirma que la lista, las tarjetas y el badge se sincronizan.
-6. Cierra completamente la aplicación desde aplicaciones recientes o mediante «Forzar detención». No borres sus datos ni la reinstales.
-7. Abre nuevamente el proyecto. Confirma que los favoritos, corazones y badge se restauran sin mostrar temporalmente un estado vacío.
-8. Quita todos los favoritos. Comprueba el mensaje vacío y que el badge desaparece. Repite el cierre completo y la apertura; debe continuar vacío.
-9. Comprueba el botón Atrás de Android y el regreso entre las pestañas y el detalle.
+## Evidencias
 
-Estas comprobaciones manuales quedan pendientes hasta ejecutarse en un dispositivo físico o emulador.
+Capturas web en Microsoft Edge.
 
-## Capturas de evidencia
+- [Favoritos y contador](screenshots/05-favoritos-badge-web.png) tras guardar un servicio.
+- [Persistencia](screenshots/06-persistencia-reinicio-web.png) después de recargar la página y volver a Favoritos.
 
-Las capturas de `screenshots/` documentan la Semana 04 antes del rediseño azul. Las capturas actualizadas quedan pendientes.
+Capturas históricas de [Inicio](screenshots/01-home-tabs.png), [Detalle](screenshots/02-detalle-favorito.png), [Favoritos y contador](screenshots/03-favoritos-badge.png) y [persistencia](screenshots/04-persistencia-asyncstorage.png).
 
-### 01 — Pantalla principal
+## Limitaciones conocidas
 
-![Pantalla de Inicio](screenshots/01-home-tabs.png)
+Expo recomienda Expo ~58.1.0, Expo Font ~58.0.12 y Expo StatusBar ~58.0.5. El lockfile conserva las versiones fijadas. En Expo Go 58.0.5, el entorno de React Native mostró `TypeError: property is not writable` antes de renderizar la aplicación. Queda pendiente comprobar favoritos y persistencia en un cliente Android que pueda iniciar el proyecto. El fallo de lectura se reprodujo con AsyncStorage simulado.
 
-### 02 — Detalle de servicio
+## Autor
 
-![Detalle del servicio](screenshots/02-detalle-favorito.png)
-
-### 03 — Favoritos y badge
-
-![Pantalla de Favoritos](screenshots/03-favoritos-badge.png)
-
-### 04 — Persistencia
-
-![Persistencia al Cerrar la App](screenshots/04-persistencia-asyncstorage.png)
+Brayan David García Vera.<br>
+Tecnólogo en Análisis y Desarrollo de Software — SENA.<br>
+[GitHub](https://github.com/brayan11-ga)
