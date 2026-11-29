@@ -1,118 +1,77 @@
-# CleanPro
+# CleanPro — Semana 03
 
-CleanPro es una aplicación móvil de ejemplo para consultar servicios de una empresa de limpieza residencial y comercial. Esta entrega amplía el catálogo y la búsqueda de la Semana 2 mediante navegación entre pantallas, visualización de detalles y gestión de servicios favoritos.
+## Descripción
 
-## Dominio
+Catálogo de servicios de limpieza residencial y comercial con navegación a detalle y una lista de favoritos durante la sesión.
 
-Empresa de limpieza residencial y comercial. El catálogo presenta servicios ficticios con categorías, descripciones, precios estimados en pesos colombianos y duración aproximada.
+## Objetivos de aprendizaje
+
+- Configurar Bottom Tabs y Native Stack dentro de `NavigationContainer`.
+- Tipar los parámetros de navegación y abrir cada detalle por ID.
+- Compartir favoritos entre pantallas mediante Context API.
 
 ## Funcionalidades
 
-- Catálogo de 12 servicios mediante `FlatList`.
-- Búsqueda por nombre, descripción y categoría, sin distinguir mayúsculas ni tildes.
-- Limpieza de la consulta y mensaje personalizado cuando no hay resultados.
-- Ajuste de pantalla para el teclado.
-- Tarjetas reutilizables con información de los servicios.
-- Navegación por pestañas entre Inicio y Favoritos.
-- Navegación Stack desde el catálogo hasta el detalle de un servicio.
-- Envío de `id` y `name` mediante parámetros de navegación tipados.
-- Gestión de servicios favoritos mediante un contexto compartido.
+- Catálogo local con búsqueda por nombre, descripción y categoría.
+- Pestañas Inicio y Favoritos. Inicio incluye una pila con catálogo y detalle.
+- Alta y baja de favoritos desde el detalle y acceso al detalle desde Favoritos.
 
 ## Tecnologías
 
-- Expo SDK 58 (`expo` `58.0.17`, `expo-font` `58.0.9` y `expo-status-bar` `58.0.4`)
-- React y React DOM `19.3.0`
-- React Native `0.88.0` y React Native Web `0.21.4`
-- TypeScript `6.0.3` en modo estricto
-- React Navigation Native `7.5.1`, Bottom Tabs y Native Stack `7.21.0`
-- Ionicons mediante `@expo/vector-icons` `15.1.1`
-- `pnpm`
+Expo 58.0.17, React Native 0.88.0, React 19.3.0, TypeScript 6.0.3, React Navigation Native 7.5.1, Bottom Tabs 7.21.0 y Native Stack 7.21.0.
 
-## Instalación y ejecución
-
-Desde la raíz del proyecto, ejecuta:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm exec expo start --go --lan
-```
-
-Escanea el QR con una versión de Expo Go compatible con SDK 58 desde un teléfono conectado a la misma red. Si ya tienes un emulador Android abierto, pulsa `a` en la terminal. También puedes utilizar `pnpm android`, `pnpm ios` (requiere macOS y Xcode) o `pnpm web`.
-
-## Navegación
-
-La aplicación utiliza dos niveles de navegación:
-
-- **Bottom Tabs:** permite cambiar entre Inicio y Favoritos.
-- **Native Stack:** permite navegar desde el catálogo hasta el detalle de un servicio.
-
-La navegación se encuentra tipada mediante `RootTabParamList` y `HomeStackParamList`, evitando el uso innecesario de `any`.
-
-## Pantallas
-
-### Inicio
-
-Presenta el catálogo de servicios y la búsqueda. Cada servicio permite acceder a su pantalla de detalle.
-
-### Detalle del servicio
-
-Muestra la información del servicio seleccionado y recibe su identificador y nombre mediante parámetros tipados.
-
-### Favoritos
-
-Permite consultar y gestionar los servicios favoritos mediante el contexto compartido `FavoritesContext`.
-
-## Diseño y estructura
-
-La interfaz retoma la identidad azul de CleanPro con el logotipo original, fondo azul claro, títulos en azul profundo y tarjetas blancas. Inicio reúne el encabezado de marca, el buscador y el contador de resultados dentro de `FlatList`. Los colores, tamaños de texto y espacios reutilizables se centralizan en `src/theme/index.ts`.
-
-La barra inferior utiliza un indicador azul suave para la pestaña activa y alterna iconos rellenos y de contorno. El encabezado del detalle conserva el regreso del Native Stack en azul principal. En Inicio, el encabezado de marca es el único visible.
-
-El detalle presenta una foto redondeada, la categoría y una tarjeta con precio estimado y duración. El botón de favoritos cambia de color e icono según el contexto. Favoritos reutiliza las tarjetas del catálogo y muestra un corazón con el mensaje de ayuda cuando la lista está vacía.
-
-El catálogo utiliza datos locales de prueba y no requiere conexión a una API externa.
-
-Estructura principal:
+## Arquitectura del proyecto
 
 ```text
-src/
-├── components/
-├── context/
-├── data/
-├── navigation/
-├── screens/
-└── theme/
-
-screenshots/
-├── home.png
-├── detail.png
-└── favorites.png
-
-App.tsx
-README.md
+App.tsx          Proveedores y contenedor de navegación
+src/navigation/  Pestañas, pila y parámetros tipados
+src/screens/     Inicio, detalle y favoritos
+src/context/     Estado compartido de favoritos
+src/components/  Tarjetas de servicio
+src/data/        Catálogo local
+src/theme/       Estilos compartidos
 ```
 
-## Comprobación de la Semana 3
+## Instalación
 
-- [x] Navegación por pestañas entre Inicio y Favoritos.
-- [x] Navegación Stack desde el listado hasta el detalle.
-- [x] Envío de parámetros `id` y `name`.
-- [x] Tipos `RootTabParamList` y `HomeStackParamList`.
-- [x] Contexto compartido para gestionar favoritos.
-- [x] Integración con el catálogo y la búsqueda de la Semana 2.
+```powershell
+pnpm install --frozen-lockfile
+```
 
-## Capturas de evidencia
+## Ejecución
 
-Las capturas en `screenshots/` documentan la entrega original con la identidad verde, previa al rediseño. Las capturas actualizadas en dispositivo o emulador quedan pendientes.
+Ejecuta `pnpm start` y abre el proyecto con Expo Go compatible con SDK 58. `pnpm android` abre Expo Go en un Android accesible por ADB.
 
-### Inicio
+## Decisiones técnicas
 
-![Pantalla de Inicio](screenshots/home.png)
+La ruta de detalle recibe el ID tipado de un servicio. El detalle resuelve los datos en el catálogo. `FavoritesContext` actualiza los IDs a partir del estado anterior y agrega cada ID como máximo una vez. Favoritos deriva la lista de tarjetas del catálogo local.
 
-### Detalle del servicio
+## Pruebas
 
-![Detalle del servicio](screenshots/detail.png)
+```powershell
+pnpm exec tsc --noEmit
+pnpm exec expo install --check
+git diff --check
+```
 
-### Favoritos
+TypeScript y Git pasaron con la instalación del lockfile. En Android se comprobó abrir un detalle, agregar a favoritos, volver con Atrás, abrir el detalle desde Favoritos y retirarlo hasta ver el estado vacío. Esta semana no incluye un script de pruebas automatizadas.
 
-![Pantalla de Favoritos](screenshots/favorites.png)
+## Evidencias
+
+Capturas actuales en Android con Expo Go 58.0.5.
+
+- [Inicio](screenshots/01-inicio-android.png) con el catálogo y las pestañas.
+- [Detalle](screenshots/02-detalle-android.png) con los datos y la acción para agregar a favoritos.
+- [Favoritos](screenshots/03-favoritos-android.png) con el servicio agregado en la sesión.
+
+Evidencias históricas de [Inicio](screenshots/home.png), [Detalle](screenshots/detail.png) y [Favoritos](screenshots/favorites.png).
+
+## Limitaciones conocidas
+
+Los favoritos duran lo que dura la sesión. Expo recomienda Expo ~58.1.0, Expo Font ~58.0.12, Expo StatusBar ~58.0.5, React Native 0.88.1, Safe Area Context ~5.11.1 y Screens ~4.30.1. El lockfile conserva las versiones exactas de la rama.
+
+## Autor
+
+Brayan David García Vera.<br>
+Tecnólogo en Análisis y Desarrollo de Software — SENA.<br>
+[GitHub](https://github.com/brayan11-ga)
