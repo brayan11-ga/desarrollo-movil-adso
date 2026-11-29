@@ -16,7 +16,7 @@ import {
   type ServiceFormData,
   type ServiceFormInput,
 } from "../schemas/serviceSchema";
-import { COLORS, SPACING } from "../theme";
+import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 type EditScreenProps = NativeStackScreenProps<HomeStackParamList, "EditService">;
 
@@ -80,5 +80,10 @@ function EditServiceForm({ id, onSaved }: { id: string; onSaved: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  message: { padding: SPACING.xl, color: COLORS.text },
+  message: {
+    padding: SPACING.xl,
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+  },
 });

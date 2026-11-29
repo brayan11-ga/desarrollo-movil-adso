@@ -1,11 +1,13 @@
 
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { HomeStackParamList } from "../navigation/types";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  Button,
   FlatList,
+  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -23,9 +25,12 @@ import type { Service } from "../types";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 import { useFavoritesStore } from "../stores/favoritesStore";
 
+const logo = require("../../assets/branding/logo.png");
+
 export default function HomeScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<HomeStackParamList, "HomeList">>();
+  const { top } = useSafeAreaInsets();
 
   // Cada selector suscribe únicamente los IDs o la acción que necesita la pantalla.
   const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
@@ -52,20 +57,22 @@ export default function HomeScreen() {
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Service>) => (
-      <ItemCard
-        service={item}
-        isFavorite={favoriteIds.includes(item.id)}
-        onToggleFavorite={() =>
-          favoriteIds.includes(item.id)
-            ? removeFavorite(item.id)
-            : addFavorite(item.id)
-        }
-        onPress={() =>
-          navigation.navigate("HomeDetail", {
-            id: item.id,
-          })
-        }
-      />
+      <View style={styles.column}>
+        <ItemCard
+          service={item}
+          isFavorite={favoriteIds.includes(item.id)}
+          onToggleFavorite={() =>
+            favoriteIds.includes(item.id)
+              ? removeFavorite(item.id)
+              : addFavorite(item.id)
+          }
+          onPress={() =>
+            navigation.navigate("HomeDetail", {
+              id: item.id,
+            })
+          }
+        />
+      </View>
     ),
     [navigation, favoriteIds, addFavorite, removeFavorite],
   );
@@ -79,48 +86,86 @@ export default function HomeScreen() {
     const query = searchText.trim();
 
     return (
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyTitle}>No encontramos servicios</Text>
-        <Text style={styles.emptyMessage}>
-          {query.length > 0
-            ? `No hay coincidencias para “${query}”. Prueba otro término o limpia la búsqueda.`
-            : "Por ahora no hay servicios disponibles."}
-        </Text>
+      <View style={styles.column}>
+        <View style={styles.emptyState}>
+          <View style={styles.emptyIcon}>
+            <Ionicons
+              name="search-outline"
+              size={23}
+              color={COLORS.primary}
+              aria-hidden
+            />
+          </View>
+          <Text style={styles.emptyTitle}>No encontramos servicios</Text>
+          <Text style={styles.emptyMessage}>
+            {query.length > 0
+              ? `No hay coincidencias para "${query}". Prueba otro término o limpia la búsqueda.`
+              : "Por ahora no hay servicios disponibles."}
+          </Text>
+        </View>
       </View>
     );
   }, [searchText]);
 
-  if (isLoading) {
-    return <ServiceQueryStatus message="Cargando servicios…" />;
-  }
+  const catalogError = isError ? (
+    <ServiceQueryStatus
+      message="No se pudo cargar el catálogo."
+      onRetry={() => void refetch()}
+    />
+  ) : null;
 
-  if (isError) {
+  if (isLoading || (isError && data === undefined)) {
     return (
-      <ServiceQueryStatus
-        message="No se pudo cargar el catálogo."
-        onRetry={() => void refetch()}
-      />
+      <View style={[styles.list, { paddingTop: top }]}>
+        {isLoading ? (
+          <ServiceQueryStatus message="Cargando servicios…" />
+        ) : catalogError}
+      </View>
     );
   }
 
   const listHeader = (
     <View>
       <View style={styles.header}>
-        <Text style={styles.brand}>CleanPro</Text>
-        <Text style={styles.title}>Servicios de limpieza</Text>
-        <Text style={styles.subtitle}>
-          Espacios limpios, tranquilidad para ti.
-        </Text>
+        <View style={[styles.column, styles.headerContent, { paddingTop: Math.max(top, SPACING.heroTop) }]}>
+          <View style={styles.brandRow}>
+            <Image
+              source={logo}
+              style={styles.logo}
+              resizeMode="contain"
+              accessible={false}
+            />
+            <Text style={styles.brand}>CleanPro</Text>
+          </View>
+          <Text accessibilityRole="header" style={styles.title}>
+            Tu espacio, impecable.
+          </Text>
+          <Text style={styles.subtitle}>
+            Servicios de limpieza pensados para tu tranquilidad.
+          </Text>
+        </View>
       </View>
 
-      <View style={styles.searchSection}>
-        <Button
-          title="Nuevo servicio"
-          color={COLORS.primary}
+      {catalogError}
+      <View style={[styles.column, styles.searchSection]}>
+        <Pressable
+          accessibilityRole="button"
           onPress={() => navigation.navigate("CreateService")}
-        />
+          style={({ pressed }) => [styles.createButton, pressed && styles.createButtonPressed]}
+        >
+          <Ionicons name="add-circle-outline" size={22} color={COLORS.onPrimary} aria-hidden />
+          <Text style={styles.createButtonText}>Nuevo servicio</Text>
+        </Pressable>
+
         <Text style={styles.searchTitle}>¿Qué necesitas limpiar?</Text>
         <View style={styles.searchField}>
+          <Ionicons
+            name="search-outline"
+            size={20}
+            color={COLORS.muted}
+            style={styles.searchIcon}
+            aria-hidden
+          />
           <TextInput
             accessibilityLabel="Buscar servicios de limpieza"
             autoCapitalize="none"
@@ -138,15 +183,19 @@ export default function HomeScreen() {
               accessibilityLabel="Limpiar búsqueda"
               accessibilityRole="button"
               onPress={() => setSearchText("")}
-              style={styles.clearButton}
+              style={({ pressed }) => [styles.clearButton, pressed && styles.clearButtonPressed]}
             >
               <Text style={styles.clearButtonText}>Limpiar</Text>
             </Pressable>
           ) : null}
         </View>
-        <Text style={styles.resultCount}>
-          {filteredServices.length} de {data?.length ?? 0} servicios
-        </Text>
+
+        <View style={styles.catalogHeader}>
+          <Text style={styles.catalogTitle}>Catálogo</Text>
+          <Text style={styles.resultCount}>
+            {filteredServices.length} de {data?.length ?? 0} servicios
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -154,7 +203,7 @@ export default function HomeScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.container}
+      style={styles.list}
     >
       <FlatList<Service>
         contentContainerStyle={styles.listContent}
@@ -166,7 +215,7 @@ export default function HomeScreen() {
         keyExtractor={(item: Service) => item.id}
         ListEmptyComponent={renderEmptyState}
         ListFooterComponent={
-          <Text style={styles.footer}>
+          <Text style={[styles.column, styles.footer]}>
             Calidad y confianza en cada espacio.
           </Text>
         }
@@ -189,98 +238,195 @@ function normalizeSearch(value: string): string {
 }
 
 const styles = StyleSheet.create({
-  container: {
+  createButtonPressed: {
+    transform: [{ scale: 0.98 }],
+  },
+  list: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
   listContent: {
     flexGrow: 1,
-    paddingBottom: SPACING.section,
+    paddingBottom: SPACING.heroBottom,
+  },
+  column: {
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    paddingHorizontal: SPACING.xl,
   },
   header: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.xxl,
+    backgroundColor: COLORS.primarySoft,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+  },
+  headerContent: {
     paddingTop: SPACING.heroTop,
     paddingBottom: SPACING.heroBottom,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  logo: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
   },
   brand: {
-    color: COLORS.primarySoft,
-    fontSize: TYPOGRAPHY.size.subtitle,
-    fontWeight: TYPOGRAPHY.weight.bold,
-    marginBottom: SPACING.lg,
+    flexShrink: 1,
+    color: COLORS.primary,
+    fontSize: TYPOGRAPHY.size.brand,
+    lineHeight: TYPOGRAPHY.lineHeight.brand,
+    fontWeight: TYPOGRAPHY.weight.heavy,
   },
   title: {
-    color: COLORS.onPrimary,
+    color: COLORS.text,
     fontSize: TYPOGRAPHY.size.title,
+    lineHeight: TYPOGRAPHY.lineHeight.title,
     fontWeight: TYPOGRAPHY.weight.heavy,
+    letterSpacing: -0.8,
     marginBottom: SPACING.sm,
   },
   subtitle: {
+    maxWidth: 320,
     color: COLORS.subtitle,
     fontSize: TYPOGRAPHY.size.subtitle,
     lineHeight: TYPOGRAPHY.lineHeight.subtitle,
   },
   searchSection: {
-    paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.section,
-    paddingBottom: SPACING.lg,
+  },
+  createButton: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: COLORS.primary,
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  createButtonText: {
+    flexShrink: 1,
+    color: COLORS.onPrimary,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+    fontWeight: TYPOGRAPHY.weight.bold,
   },
   searchTitle: {
-    marginTop: SPACING.lg,
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     marginBottom: SPACING.md,
   },
   searchField: {
-    minHeight: 52,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
+    columnGap: SPACING.xs,
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingLeft: SPACING.lg,
-    paddingRight: SPACING.sm,
+    borderRadius: 14,
+    paddingHorizontal: SPACING.xs,
+  },
+  searchIcon: {
+    marginLeft: SPACING.sm,
   },
   input: {
     flex: 1,
-    minHeight: 50,
+    minWidth: 0,
+    minHeight: 52,
+    borderRadius: 10,
+    paddingLeft: SPACING.xs,
+    paddingRight: SPACING.md,
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.subtitle,
   },
   clearButton: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.md,
+    minWidth: 64,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: 10,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.primarySoft,
+  },
+  clearButtonPressed: {
+    transform: [{ scale: 0.98 }],
   },
   clearButtonText: {
-    color: COLORS.accent,
+    color: COLORS.primary,
     fontSize: TYPOGRAPHY.size.small,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
     fontWeight: TYPOGRAPHY.weight.semibold,
   },
+  catalogHeader: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    columnGap: SPACING.md,
+    rowGap: SPACING.sm,
+    marginTop: SPACING.section,
+    marginBottom: SPACING.lg,
+  },
+  catalogTitle: {
+    flexShrink: 1,
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.sectionHeading,
+    lineHeight: TYPOGRAPHY.lineHeight.sectionHeading,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
   resultCount: {
-    color: COLORS.muted,
+    flexShrink: 1,
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     fontSize: TYPOGRAPHY.size.small,
-    marginTop: SPACING.sm,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    fontWeight: TYPOGRAPHY.weight.semibold,
   },
   separator: {
-    height: SPACING.md,
+    height: SPACING.lg,
   },
   emptyState: {
     alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 20,
     paddingHorizontal: SPACING.xxl,
     paddingVertical: SPACING.section,
+  },
+  emptyIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: SPACING.md,
   },
   emptyTitle: {
     color: COLORS.text,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     textAlign: "center",
     marginBottom: SPACING.sm,
   },
   emptyMessage: {
+    alignSelf: "stretch",
     color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.body,
     lineHeight: TYPOGRAPHY.lineHeight.body,
@@ -288,10 +434,9 @@ const styles = StyleSheet.create({
   },
   footer: {
     textAlign: "center",
-    color: COLORS.muted,
+    color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.small,
-    paddingHorizontal: SPACING.xxl,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    paddingTop: SPACING.section,
   },
 });
