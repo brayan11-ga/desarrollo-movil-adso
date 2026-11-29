@@ -68,7 +68,6 @@ export default function FavoritesScreen() {
       ) : (
         <FlatList<Service>
           data={favoriteServices}
-          extraData={favoriteIds}
           keyExtractor={(item: Service) => item.id}
           renderItem={({ item }: { item: Service }) => (
             <View style={styles.column}>

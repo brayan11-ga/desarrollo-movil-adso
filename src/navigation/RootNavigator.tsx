@@ -47,10 +47,10 @@ function HomeStackNavigator() {
 
 export default function RootNavigator() {
   // El badge se actualiza cuando cambia el total, sin suscribir todo el store.
-  const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
-  const favoriteCount = services.filter((service) =>
-    favoriteIds.includes(service.id),
-  ).length;
+  const favoriteCount = useFavoritesStore(
+    (state) =>
+      services.filter((service) => state.favoriteIds.includes(service.id)).length,
+  );
 
   return (
     <>

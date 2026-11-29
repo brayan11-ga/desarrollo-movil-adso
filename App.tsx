@@ -1,6 +1,6 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import RootNavigator from "./src/navigation/RootNavigator";
 import { useFavoritesStore } from "./src/stores/favoritesStore";
@@ -9,11 +9,12 @@ import { COLORS, SPACING, TYPOGRAPHY } from "./src/theme";
 const logo = require("./assets/branding/logo.png");
 
 export default function App() {
-  // true cuando ya se leyeron los favoritos guardados en el teléfono.
-  const hasHydrated = useFavoritesStore((state) => state._hasHydrated);
+  // Indica el resultado de la lectura de favoritos guardados en el teléfono.
+  const hydrationStatus = useFavoritesStore((state) => state.hydrationStatus);
 
   // Esperamos la lectura para no mostrar corazones ni badge incorrectos.
-  if (!hasHydrated) {
+  if (hydrationStatus !== "ready") {
+    const isLoading = hydrationStatus === "loading";
     return (
       <View style={styles.loadingContainer}>
         <StatusBar style="dark" />
@@ -25,10 +26,21 @@ export default function App() {
           <Text style={styles.loadingText}>Tu espacio, impecable.</Text>
         </View>
         <View style={styles.loadingStatus}>
-          <ActivityIndicator color={COLORS.primary} size="large" aria-hidden />
+          {isLoading && (
+            <ActivityIndicator color={COLORS.primary} size="large" aria-hidden />
+          )}
           <Text accessibilityLiveRegion="polite" style={styles.loadingText}>
-            Cargando favoritos…
+            {isLoading ? "Cargando favoritos…" : "No se pudieron leer tus favoritos."}
           </Text>
+          {!isLoading && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void useFavoritesStore.persist.rehydrate()}
+              style={styles.retryButton}
+            >
+              <Text style={styles.retryText}>Reintentar</Text>
+            </Pressable>
+          )}
         </View>
       </View>
     );
@@ -76,5 +88,15 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.size.body,
     lineHeight: TYPOGRAPHY.lineHeight.body,
     textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  retryText: {
+    color: "#fff",
+    fontWeight: TYPOGRAPHY.weight.heavy,
   },
 });
