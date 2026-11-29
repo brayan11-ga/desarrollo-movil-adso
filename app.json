@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "proyecto-empresa-limpieza",
+    "name": "CleanPro",
     "slug": "proyecto-empresa-limpieza",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,11 +9,19 @@
       "supportsTablet": true
     },
     "android": {
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/branding/adaptive-icon.png",
+        "backgroundColor": "#0369A1"
+      }
     },
     "plugins": [
       "expo-status-bar",
       "expo-font"
-    ]
+    ],
+    "icon": "./assets/branding/icon.png",
+    "web": {
+      "favicon": "./assets/branding/favicon.png"
+    }
   }
 }
