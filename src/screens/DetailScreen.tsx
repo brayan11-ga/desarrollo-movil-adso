@@ -15,6 +15,7 @@ import { useItemById } from "../hooks/useItemById";
 import { useFavoritesStore } from "../stores/favoritesStore";
 import type { HomeStackParamList } from "../navigation/types";
 import { services as previousServices } from "../data/mockData";
+import { isConnectionError } from "../services/api";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 type DetailScreenProps = NativeStackScreenProps<HomeStackParamList, "HomeDetail">;
@@ -28,20 +29,24 @@ export default function DetailScreen({ route, navigation }: DetailScreenProps) {
 
   // Los favoritos de semana 04 tienen IDs locales que MockAPI no conoce.
   const previousService = previousServices.find((item) => item.id === id);
-  const { data, isLoading, isError, refetch } = useItemById(previousService ? "" : id);
+  const { data, isLoading, isError, error, refetch } = useItemById(previousService ? "" : id);
   const service = previousService ?? data;
 
   if (isLoading) {
     return <ServiceQueryStatus message="Cargando servicio…" />;
   }
 
-  if (isError) {
-    return (
-      <ServiceQueryStatus
-        message="No se pudo cargar el detalle del servicio."
-        onRetry={() => void refetch()}
-      />
-    );
+  const detailError = isError ? (
+    <ServiceQueryStatus
+      message={isConnectionError(error)
+        ? "No se pudo conectar para consultar el detalle."
+        : "No se pudo cargar el detalle del servicio."}
+      onRetry={() => void refetch()}
+    />
+  ) : null;
+
+  if (!service && detailError) {
+    return detailError;
   }
 
   if (!service) {
@@ -68,6 +73,7 @@ export default function DetailScreen({ route, navigation }: DetailScreenProps) {
 
   return (
     <ScrollView style={styles.container}>
+      {detailError}
       <View style={styles.content}>
         <View style={styles.imageFrame}>
           <ServiceImage uri={service.image} name={service.name} />

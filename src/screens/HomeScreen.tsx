@@ -140,15 +140,22 @@ export default function HomeScreen() {
     );
   }
 
-  if (isError) {
+  const errorMessage = isConnectionError(error)
+    ? "No se pudo conectar."
+    : "No se pudo cargar el catálogo.";
+  const catalogError = isError ? (
+    <ServiceQueryStatus
+      message={data === undefined
+        ? errorMessage
+        : `${errorMessage} Se muestran los últimos servicios disponibles.`}
+      onRetry={() => void refetch()}
+    />
+  ) : null;
+
+  if (catalogError && data === undefined) {
     return (
       <View style={[styles.container, { paddingTop: top }]}>
-        <ServiceQueryStatus
-          message={isConnectionError(error)
-            ? "No se pudo conectar y no hay un catálogo guardado disponible."
-            : "No se pudo cargar el catálogo."}
-          onRetry={() => void refetch()}
-        />
+        {catalogError}
       </View>
     );
   }
@@ -178,6 +185,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {catalogError}
       {catalog?.source === "storage" && (
         <View style={[styles.column, styles.offlineWrapper]}>
           <View style={styles.offlineNotice}>
