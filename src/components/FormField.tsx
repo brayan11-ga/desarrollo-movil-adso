@@ -1,6 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Controller, type Control, type FieldPath, type FieldValues } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
-import { COLORS, SPACING } from "../theme";
+import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 type FormFieldProps<TInput extends FieldValues, TOutput extends FieldValues> = {
   control: Control<TInput, unknown, TOutput>;
@@ -13,6 +14,7 @@ export default function FormField<TInput extends FieldValues, TOutput extends Fi
   control,
   name,
   label,
+  multiline,
   ...inputProps
 }: FormFieldProps<TInput, TOutput>) {
   return (
@@ -24,18 +26,27 @@ export default function FormField<TInput extends FieldValues, TOutput extends Fi
           <Text style={styles.label}>{label}</Text>
           <TextInput
             {...inputProps}
+            multiline={multiline}
             ref={field.ref}
             accessibilityLabel={label}
-            style={[styles.input, fieldState.error && styles.inputError]}
+            style={[
+              styles.input,
+              multiline && styles.inputMultiline,
+              fieldState.error && styles.inputError,
+              fieldState.error && styles.inputErrorBg,
+            ]}
             placeholderTextColor={COLORS.placeholder}
             value={String(field.value ?? "")}
             onBlur={field.onBlur}
             onChangeText={field.onChange}
           />
           {fieldState.error && (
-            <Text accessibilityRole="alert" style={styles.error}>
-              {fieldState.error.message}
-            </Text>
+            <View style={styles.errorRow}>
+              <Ionicons name="alert-circle" size={14} color={COLORS.error} aria-hidden />
+              <Text accessibilityRole="alert" style={styles.error}>
+                {fieldState.error.message}
+              </Text>
+            </View>
           )}
         </View>
       )}
@@ -44,17 +55,40 @@ export default function FormField<TInput extends FieldValues, TOutput extends Fi
 }
 
 const styles = StyleSheet.create({
-  field: { gap: SPACING.xs, marginBottom: SPACING.sm },
-  label: { color: COLORS.text },
+  field: { gap: SPACING.xs, marginBottom: SPACING.md },
+  label: {
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+    fontWeight: TYPOGRAPHY.weight.semibold,
+  },
   input: {
-    minHeight: 44,
-    padding: SPACING.md,
+    minHeight: 48,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
     backgroundColor: COLORS.surface,
     color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
     borderColor: COLORS.border,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 12,
+  },
+  inputMultiline: {
+    minHeight: 96,
+    textAlignVertical: "top",
   },
   inputError: { borderColor: COLORS.error },
-  error: { color: COLORS.error },
+  inputErrorBg: { backgroundColor: COLORS.errorSoft },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+  },
+  error: {
+    flex: 1,
+    color: COLORS.error,
+    fontSize: TYPOGRAPHY.size.small,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+  },
 });

@@ -1,5 +1,7 @@
 
+import { Ionicons } from "@expo/vector-icons";
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -7,8 +9,6 @@ import {
 } from "react-native";
 import type { Service } from "../types";
 import ServiceImage from "./ServiceImage";
-import type { PressableStateCallbackType } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 interface ItemCardProps {
@@ -19,8 +19,6 @@ interface ItemCardProps {
   onPress: () => void;
 }
 
-const FAVORITE_BUTTON_SIZE = 44;
-
 export default function ItemCard({
   service,
   isFavorite,
@@ -28,156 +26,260 @@ export default function ItemCard({
   onToggleFavorite,
   onPress,
 }: ItemCardProps) {
-  return (
+  const favoriteLabel = `${isFavorite ? "Quitar de" : "Agregar a"} favoritos: ${service.name}`;
+
+  const favoriteButton = (
     <Pressable
-      style={({ pressed }: PressableStateCallbackType) => [
-        styles.card,
-        compact && styles.compactCard,
-        pressed && styles.cardPressed,
+      accessibilityLabel={favoriteLabel}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isFavorite }}
+      onPress={(event) => {
+        // El corazón cambia favoritos sin abrir el detalle de la tarjeta.
+        event.stopPropagation();
+        onToggleFavorite();
+      }}
+      style={({ pressed }) => [
+        compact ? styles.compactFavoriteButton : styles.favoriteButton,
+        isFavorite && styles.favoriteButtonActive,
+        pressed && styles.favoriteButtonPressed,
       ]}
-      onPress={onPress}
     >
-      {!compact && <ServiceImage uri={service.image} name={service.name} height={170} />}
+      <Ionicons
+        name={isFavorite ? "heart" : "heart-outline"}
+        color={COLORS.primary}
+        size={compact ? 22 : 24}
+        aria-hidden
+      />
+    </Pressable>
+  );
 
-      <View style={[styles.content, compact && styles.compactContent]}>
-        <View style={[styles.heading, compact && styles.compactHeading]}>
-          <Text style={[styles.name, compact && styles.compactName]}>{service.name}</Text>
-
-          {!compact && (
-            <View style={styles.categoryBadge}>
-              <Text style={styles.category}>{service.category}</Text>
+  if (compact) {
+    return (
+      <View style={[styles.card, styles.compactCard]}>
+        <View style={[styles.cardFrame, styles.compactFrame]}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onPress}
+            style={({ pressed }) => [styles.compactPressArea, pressed && styles.cardPressed]}
+          >
+            <View style={styles.compactContent}>
+              <Text style={styles.compactName}>{service.name}</Text>
+              <Text style={styles.compactPrice}>
+                ${service.price.toLocaleString("es-CO")}
+              </Text>
             </View>
-          )}
-        </View>
-
-        {!compact && <Text style={styles.description}>{service.description}</Text>}
-
-        <View style={styles.footer}>
-          <View>
-            {!compact && <Text style={styles.priceLabel}>Precio estimado</Text>}
-            <Text style={[styles.price, compact && styles.compactPrice]}>
-              ${service.price.toLocaleString("es-CO")}
-            </Text>
-          </View>
-
-          {!compact && <Text style={styles.duration}>{service.duration}</Text>}
+          </Pressable>
+          {favoriteButton}
         </View>
       </View>
+    );
+  }
 
+  return (
+    <View style={styles.card}>
       <Pressable
-        accessibilityLabel={`${isFavorite ? "Quitar de" : "Agregar a"} favoritos: ${service.name}`}
         accessibilityRole="button"
-        accessibilityState={{ selected: isFavorite }}
-        onPress={(event) => {
-          // El corazón cambia favoritos sin abrir el detalle de la tarjeta.
-          event.stopPropagation();
-          onToggleFavorite();
-        }}
-        style={styles.favoriteButton}
+        onPress={onPress}
+        style={({ pressed }) => pressed && styles.cardPressed}
       >
-        <Ionicons
-          name={isFavorite ? "heart" : "heart-outline"}
-          color={COLORS.accent}
-          size={24}
-        />
+        <View style={styles.cardFrame}>
+          <View style={styles.imageFrame}>
+            <ServiceImage uri={service.image} name={service.name} />
+          </View>
+
+          <View style={styles.content}>
+            <View style={styles.heading}>
+              <Text style={styles.name}>{service.name}</Text>
+
+              <View style={styles.categoryBadge}>
+                <Text style={styles.category}>{service.category}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.description}>{service.description}</Text>
+
+            <View style={styles.footer}>
+              <View style={styles.priceGroup}>
+                <Text style={styles.priceLabel}>Precio estimado</Text>
+                <Text style={styles.price}>
+                  ${service.price.toLocaleString("es-CO")}
+                </Text>
+              </View>
+
+              <Text style={styles.duration}>{service.duration}</Text>
+            </View>
+          </View>
+        </View>
       </Pressable>
-    </Pressable>
+
+      {favoriteButton}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginHorizontal: SPACING.xl,
-    marginBottom: SPACING.md,
-    overflow: "hidden",
+    borderRadius: 20,
+    ...Platform.select({
+      android: {
+        elevation: 3,
+        shadowColor: COLORS.text,
+      },
+      default: {
+        boxShadow: [
+          { offsetX: 0, offsetY: 4, blurRadius: 12, color: `${COLORS.text}1A` },
+        ],
+      },
+    }),
   },
   compactCard: {
-    marginBottom: 0,
+    borderRadius: 16,
+  },
+  cardFrame: {
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    overflow: "hidden",
+  },
+  compactFrame: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 16,
+    gap: SPACING.sm,
+    paddingRight: SPACING.md,
   },
   cardPressed: {
-    opacity: 0.75,
-    transform: [{ scale: 0.98 }],
+    transform: [{ scale: 0.99 }],
+  },
+  compactPressArea: {
+    flex: 1,
+    minWidth: 0,
+  },
+  imageFrame: {
+    width: "100%",
+    aspectRatio: 2,
+    backgroundColor: COLORS.primarySoft,
   },
   content: {
     padding: SPACING.card,
   },
   compactContent: {
-    minHeight: FAVORITE_BUTTON_SIZE + SPACING.md * 2,
     paddingVertical: SPACING.md,
     paddingLeft: SPACING.lg,
-    paddingRight: FAVORITE_BUTTON_SIZE + SPACING.md * 2,
+    gap: 2,
   },
   favoriteButton: {
     position: "absolute",
+    zIndex: 1,
     top: SPACING.md,
     right: SPACING.md,
-    minWidth: FAVORITE_BUTTON_SIZE,
-    minHeight: FAVORITE_BUTTON_SIZE,
+    width: 48,
+    height: 48,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: FAVORITE_BUTTON_SIZE / 2,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.surface,
+  },
+  compactFavoriteButton: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  favoriteButtonActive: {
+    backgroundColor: COLORS.primarySoft,
+  },
+  favoriteButtonPressed: {
+    transform: [{ scale: 0.96 }],
   },
   heading: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    flexWrap: "wrap",
+    alignItems: "center",
     justifyContent: "space-between",
-    gap: SPACING.sm,
+    columnGap: SPACING.md,
+    rowGap: SPACING.xs,
     marginBottom: SPACING.sm,
   },
-  compactHeading: {
-    marginBottom: SPACING.xs,
-  },
   name: {
-    flex: 1,
+    flexShrink: 1,
     fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
     fontWeight: TYPOGRAPHY.weight.bold,
     color: COLORS.text,
   },
   compactName: {
     fontSize: TYPOGRAPHY.size.subtitle,
+    lineHeight: TYPOGRAPHY.lineHeight.subtitle,
+    fontWeight: TYPOGRAPHY.weight.bold,
+    color: COLORS.text,
   },
   categoryBadge: {
+    flexShrink: 1,
     backgroundColor: COLORS.background,
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
-    borderRadius: 20,
+    borderRadius: 999,
   },
   category: {
     color: COLORS.primary,
     fontSize: TYPOGRAPHY.size.caption,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
     fontWeight: TYPOGRAPHY.weight.semibold,
   },
   description: {
     fontSize: TYPOGRAPHY.size.body,
     lineHeight: TYPOGRAPHY.lineHeight.body,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   footer: {
     flexDirection: "row",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    columnGap: SPACING.md,
+    rowGap: SPACING.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: SPACING.md,
+  },
+  priceGroup: {
+    flexShrink: 1,
   },
   priceLabel: {
-    color: COLORS.muted,
+    color: COLORS.textSecondary,
     fontSize: TYPOGRAPHY.size.caption,
-    marginBottom: SPACING.xs,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
   },
   price: {
     fontSize: TYPOGRAPHY.size.heading,
-    fontWeight: TYPOGRAPHY.weight.bold,
-    color: COLORS.accent,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
+    fontWeight: TYPOGRAPHY.weight.heavy,
+    color: COLORS.primary,
   },
   compactPrice: {
     fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+    fontWeight: TYPOGRAPHY.weight.bold,
+    color: COLORS.primary,
   },
   duration: {
+    flexShrink: 1,
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     fontSize: TYPOGRAPHY.size.small,
-    color: COLORS.textSecondary,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
+    fontWeight: TYPOGRAPHY.weight.semibold,
   },
 });

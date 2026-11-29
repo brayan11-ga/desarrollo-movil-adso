@@ -1,7 +1,7 @@
 
+import { Ionicons } from "@expo/vector-icons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import {
-  Button,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,7 +9,6 @@ import {
   View,
 } from "react-native";
 
-import type { PressableStateCallbackType } from "react-native";
 import ServiceImage from "../components/ServiceImage";
 import ServiceQueryStatus from "../components/ServiceQueryStatus";
 import { useItemById } from "../hooks/useItemById";
@@ -48,64 +47,95 @@ export default function DetailScreen({ route, navigation }: DetailScreenProps) {
   if (!service) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Servicio no encontrado</Text>
+        <View style={styles.content}>
+          <View style={styles.emptyState}>
+            <Ionicons
+              name="information-circle-outline"
+              size={28}
+              color={COLORS.primary}
+              aria-hidden
+            />
+            <Text accessibilityRole="header" style={styles.emptyTitle}>
+              Servicio no encontrado
+            </Text>
+          </View>
+        </View>
       </View>
     );
   }
 
+  const favoriteLabel = favorite ? "Quitar de favoritos" : "Agregar a favoritos";
+
   return (
     <ScrollView style={styles.container}>
-      <ServiceImage uri={service.image} name={service.name} height={250} />
-
       <View style={styles.content}>
+        <View style={styles.imageFrame}>
+          <ServiceImage uri={service.image} name={service.name} />
+        </View>
         <Text style={styles.category}>{service.category}</Text>
-        <Text style={styles.title}>{service.name}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          {service.name}
+        </Text>
         <Text style={styles.description}>{service.description}</Text>
+
+        <View style={styles.infoCard}>
+          <View style={styles.infoCell}>
+            <Text style={styles.label}>Precio estimado</Text>
+            <Text style={styles.price}>
+              ${service.price.toLocaleString("es-CO")}
+            </Text>
+          </View>
+          <View style={[styles.infoCell, styles.durationCell]}>
+            <View style={styles.infoLabelRow}>
+              <Ionicons
+                name="time-outline"
+                size={16}
+                color={COLORS.primary}
+                aria-hidden
+              />
+              <Text style={styles.label}>Duración</Text>
+            </View>
+            <Text style={styles.value}>{service.duration}</Text>
+          </View>
+        </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            favorite ? "Quitar de favoritos" : "Agregar a favoritos"
-          }
+          accessibilityLabel={favoriteLabel}
           accessibilityState={{ selected: favorite }}
           onPress={() => (favorite ? removeFavorite(id) : addFavorite(id))}
-          style={({ pressed }: PressableStateCallbackType) => [
+          style={({ pressed }) => [
             styles.favoriteButton,
             favorite && styles.favoriteButtonActive,
             pressed && styles.favoriteButtonPressed,
           ]}
         >
+          <Ionicons
+            name={favorite ? "heart" : "heart-outline"}
+            size={22}
+            color={favorite ? COLORS.primary : COLORS.onPrimary}
+            aria-hidden
+          />
           <Text
             style={[
               styles.favoriteButtonText,
               favorite && styles.favoriteButtonTextActive,
             ]}
           >
-            {favorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+            {favoriteLabel}
           </Text>
         </Pressable>
 
         {!previousService && (
-          <View style={styles.editAction}>
-            <Button
-              title="Editar servicio"
-              color={COLORS.primary}
-              onPress={() => navigation.navigate("EditService", { id })}
-            />
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate("EditService", { id })}
+            style={({ pressed }) => [styles.editButton, pressed && styles.editButtonPressed]}
+          >
+            <Ionicons name="create-outline" size={20} color={COLORS.primary} aria-hidden />
+            <Text style={styles.editButtonText}>Editar servicio</Text>
+          </Pressable>
         )}
-
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Precio estimado</Text>
-          <Text style={styles.price}>
-            ${service.price.toLocaleString("es-CO")}
-          </Text>
-        </View>
-
-        <View style={styles.infoRow}>
-          <Text style={styles.label}>Duración</Text>
-          <Text style={styles.value}>{service.duration}</Text>
-        </View>
       </View>
     </ScrollView>
   );
@@ -116,20 +146,41 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
+  imageFrame: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 20,
+    backgroundColor: COLORS.primarySoft,
+    overflow: "hidden",
+    marginBottom: SPACING.xl,
+  },
   content: {
-    padding: SPACING.xl,
+    width: "100%",
+    maxWidth: 560,
+    alignSelf: "center",
+    paddingHorizontal: SPACING.xl,
+    paddingTop: SPACING.xl,
+    paddingBottom: SPACING.heroBottom,
   },
   category: {
-    color: COLORS.accent,
+    alignSelf: "flex-start",
+    color: COLORS.primary,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 999,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
     fontSize: TYPOGRAPHY.size.small,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
     fontWeight: TYPOGRAPHY.weight.semibold,
     marginBottom: SPACING.sm,
   },
   title: {
     color: COLORS.text,
-    fontSize: TYPOGRAPHY.size.title,
-    fontWeight: TYPOGRAPHY.weight.bold,
-    marginBottom: SPACING.md,
+    fontSize: TYPOGRAPHY.size.screenTitle,
+    lineHeight: TYPOGRAPHY.lineHeight.screenTitle,
+    fontWeight: TYPOGRAPHY.weight.heavy,
+    letterSpacing: -0.4,
+    marginBottom: SPACING.sm,
   },
   description: {
     color: COLORS.textSecondary,
@@ -139,47 +190,111 @@ const styles = StyleSheet.create({
   },
   favoriteButton: {
     backgroundColor: COLORS.primary,
-    padding: SPACING.lg,
-    borderRadius: 12,
+    minHeight: 52,
+    borderRadius: 14,
+    flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
-    marginBottom: SPACING.lg,
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    marginBottom: SPACING.md,
   },
   favoriteButtonActive: {
-    backgroundColor: COLORS.border,
+    backgroundColor: COLORS.primarySoft,
   },
   favoriteButtonPressed: {
-    opacity: 0.75,
+    transform: [{ scale: 0.99 }],
   },
   favoriteButtonText: {
+    flexShrink: 1,
+    textAlign: "center",
     color: COLORS.onPrimary,
     fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
     fontWeight: TYPOGRAPHY.weight.bold,
   },
   favoriteButtonTextActive: {
-    color: COLORS.text,
+    color: COLORS.primary,
   },
-  editAction: {
+  editButton: {
+    backgroundColor: COLORS.primarySoft,
+    minHeight: 52,
+    borderRadius: 14,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+  },
+  editButtonPressed: {
+    transform: [{ scale: 0.99 }],
+  },
+  editButtonText: {
+    flexShrink: 1,
+    textAlign: "center",
+    color: COLORS.primary,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
+  infoCard: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 20,
+    flexDirection: "row",
     marginBottom: SPACING.lg,
   },
-  infoRow: {
+  infoCell: {
+    flex: 1,
+    minWidth: 0,
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.card,
+    paddingVertical: SPACING.lg,
+  },
+  durationCell: {
+    borderLeftColor: COLORS.border,
+    borderLeftWidth: 1,
+  },
+  infoLabelRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    gap: SPACING.xs,
   },
   label: {
+    flexShrink: 1,
     color: COLORS.textSecondary,
-    fontSize: TYPOGRAPHY.size.body,
+    fontSize: TYPOGRAPHY.size.small,
+    lineHeight: TYPOGRAPHY.lineHeight.small,
   },
   price: {
-    color: COLORS.accent,
+    color: COLORS.primary,
     fontSize: TYPOGRAPHY.size.heading,
-    fontWeight: TYPOGRAPHY.weight.bold,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
+    fontWeight: TYPOGRAPHY.weight.heavy,
   },
   value: {
     color: COLORS.text,
-    fontSize: TYPOGRAPHY.size.body,
+    fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
+    fontWeight: TYPOGRAPHY.weight.bold,
+  },
+  emptyState: {
+    alignItems: "center",
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderWidth: 1,
+    borderRadius: 20,
+    gap: SPACING.sm,
+    padding: SPACING.section,
+  },
+  emptyTitle: {
+    textAlign: "center",
+    color: COLORS.text,
+    fontSize: TYPOGRAPHY.size.heading,
+    lineHeight: TYPOGRAPHY.lineHeight.heading,
+    fontWeight: TYPOGRAPHY.weight.bold,
   },
 });
