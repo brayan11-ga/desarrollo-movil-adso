@@ -5,13 +5,12 @@ import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 interface ServiceImageProps {
   uri: string;
   name: string;
-  height: number;
 }
 
-export default function ServiceImage({ uri, name, height }: ServiceImageProps) {
+export default function ServiceImage({ uri, name }: ServiceImageProps) {
   if (!uri.trim()) {
     return (
-      <View style={[styles.frame, styles.placeholder, { height }]}>
+      <View style={[styles.frame, styles.placeholder]}>
         <Ionicons name="image-outline" size={26} color={COLORS.primary} aria-hidden />
         <Text style={styles.caption}>Sin imagen</Text>
       </View>
@@ -21,7 +20,7 @@ export default function ServiceImage({ uri, name, height }: ServiceImageProps) {
   return (
     <Image
       source={{ uri }}
-      style={[styles.frame, { height }]}
+      style={styles.frame}
       resizeMode="cover"
       accessibilityLabel={name}
     />
@@ -31,8 +30,7 @@ export default function ServiceImage({ uri, name, height }: ServiceImageProps) {
 const styles = StyleSheet.create({
   frame: {
     width: "100%",
-    flexGrow: 1,
-    flexShrink: 1,
+    height: "100%",
   },
   placeholder: {
     alignItems: "center",

@@ -32,7 +32,7 @@ export default function ItemCard({
       >
         <View style={styles.cardFrame}>
           <View style={styles.imageFrame}>
-            <ServiceImage uri={service.image} name={service.name} height={170} />
+            <ServiceImage uri={service.image} name={service.name} />
           </View>
 
           <View style={styles.content}>
@@ -113,6 +113,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.99 }],
   },
   imageFrame: {
+    width: "100%",
     aspectRatio: 2,
     backgroundColor: COLORS.primarySoft,
   },

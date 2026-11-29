@@ -71,7 +71,7 @@ export default function DetailScreen() {
       {detailError}
       <View style={styles.content}>
         <View style={styles.imageFrame}>
-          <ServiceImage uri={service.image} name={service.name} height={250} />
+          <ServiceImage uri={service.image} name={service.name} />
         </View>
         <Text style={styles.category}>{service.category}</Text>
         <Text accessibilityRole="header" aria-level={2} style={styles.title}>
