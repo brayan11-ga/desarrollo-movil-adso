@@ -15,12 +15,19 @@ CleanPro es el proyecto integrador de desarrollo móvil del SENA para una empres
 
 ## Funcionalidades implementadas
 
+### Identidad gráfica de CleanPro
+
+Inicio, Favoritos y Configuración comparten el azul CleanPro (`#0369A1`). El encabezado de Inicio reúne el logotipo de week-01 y el nombre de la aplicación. El corazón de cada tarjeta permite guardar o quitar un servicio sin abrir el detalle. La pestaña Favoritos indica cuántos servicios están guardados.
+
+La tarjeta normal muestra foto, nombre, categoría, descripción, precio y duración. En el detalle, la foto ocupa el ancho disponible entre márgenes iguales, con recorte 16:9 y bordes redondeados. Una URL vacía o una descarga fallida muestra **Sin imagen**.
+
 ### MMKV — Preferencias persistentes
 
 - Orden original de la API, por nombre de A a Z o por precio en ambos sentidos.
 - Modo compacto para mostrar nombre, precio y acceso a favoritos en tarjetas más pequeñas.
 - Paginación local de 5, 10 o 20 servicios. La navegación entre páginas está disponible cuando hay más de una.
 - Los cambios en **Configuración** se aplican de inmediato en **Inicio** y se conservan al cerrar y volver a abrir la aplicación.
+- El orden seleccionado lleva un indicador circular. El control de modo compacto es un interruptor y el tamaño de página elegido se resalta en azul. Al cambiar la búsqueda o una preferencia se vuelve a la primera página. **Anterior** y **Siguiente** acompañan al indicador de página y se deshabilitan en sus respectivos extremos.
 
 ### AsyncStorage — Catálogo offline
 
@@ -28,12 +35,14 @@ CleanPro es el proyecto integrador de desarrollo móvil del SENA para una empres
 - Permite buscar, ordenar, cambiar de página y abrir detalles de servicios presentes en la copia. **Favoritos** también puede resolver sus servicios a partir de esos datos.
 - Incorpora creaciones y ediciones confirmadas por el servidor. Si hace falta una copia completa, intenta descargarla antes de guardar el catálogo.
 - Valida los datos guardados, distingue un catálogo vacío válido de una copia ausente o inválida y permite reintentar si falta una copia utilizable. Si falla la escritura de la caché, la app sigue mostrando los datos válidos de la API.
+- Durante el reintento, el aviso mantiene visible la fecha de la descarga guardada y deshabilita el botón hasta recibir el resultado. Si falla la conexión sin una copia disponible, Inicio muestra el error y ofrece reintentar.
 
 ### SecureStore — Almacenamiento seguro
 
 - Guarda un PIN operativo ficticio de exactamente cuatro dígitos, validado con Zod como texto para conservar ceros iniciales.
 - **Configuración → Seguridad** permite guardar, consultar el estado, reemplazar y eliminar el PIN. La eliminación pide confirmación. El campo enmascara la entrada y se limpia al guardar. La consulta muestra únicamente si existe un PIN, que se conserva entre sesiones.
 - El PIN se usa exclusivamente como demostración académica de almacenamiento seguro. El acceso a CleanPro es independiente del PIN.
+- Durante cada operación se muestra el progreso y se bloquean las acciones simultáneas. En web, Seguridad muestra un aviso de disponibilidad móvil.
 
 ## Comparación de tecnologías de persistencia
 
@@ -57,6 +66,7 @@ MMKV sirve para leer preferencias en el momento y reaccionar a sus cambios. Asyn
 | TanStack Query, Zustand y Axios | `5.106.1`, `5.0.16` y `1.21.0` |
 | React Navigation | Native `7.5.1`, Native Stack y Bottom Tabs `7.21.0` |
 | Zod | `4.4.3` |
+| React Hook Form y resolvers | `7.72.1` y `5.4.0` |
 
 ## Estructura del proyecto
 
@@ -108,7 +118,7 @@ eas.json
 
 ## Instalación y ejecución
 
-**Requisitos.** Git, Node.js 24, pnpm 12 y un dispositivo Android. La revisión local se ejecutó con Node.js `24.19.0` y pnpm `12.14.0`. El perfil de EAS fija Node.js `24.13.0` y pnpm `12.11.2` para la compilación.
+**Requisitos.** Git, Node.js 24, pnpm 12 y un dispositivo Android. La revisión del rediseño usó Node.js `24.13.0` y pnpm `12.11.2`, las mismas versiones que fija el perfil de EAS. La validación académica anterior usó Node.js `24.19.0` y pnpm `12.14.0`.
 
 ```powershell
 git clone https://github.com/brayan11-ga/desarrollo-movil-adso.git
@@ -137,7 +147,7 @@ Conecta el equipo y el teléfono a la misma red. Abre CleanPro y escanea el QR d
 pnpm exec expo start --dev-client --tunnel
 ```
 
-### Escenario B — Necesitas generar el development build
+### Escenario B — Actualizar el APK de desarrollo
 
 Usa una cuenta de Expo con permisos sobre el proyecto EAS. Inicia sesión y confirma que EAS reconoce el vínculo.
 
@@ -146,15 +156,27 @@ npx eas-cli@latest login
 npx eas-cli@latest project:info
 ```
 
-La rama ya incluye la vinculación en `app.json` y el perfil `development` en `eas.json`. Si una copia propia autorizada necesita vincularse, usa `npx eas-cli@latest init`. Si también falta el archivo de configuración de compilación, usa `npx eas-cli@latest build:configure --platform android` y configura el perfil `development` para un cliente de desarrollo con distribución interna y salida APK.
+Después de validar y publicar los cambios de `week-07`, ejecuta el siguiente comando desde esa rama con EAS CLI instalado. El proyecto ya está vinculado a `brayan-11ga` y el perfil `development` genera un APK de distribución interna.
 
 ```powershell
-npx eas-cli@latest build --platform android --profile development
+eas build --platform android --profile development
 ```
 
-Cuando termine, abre el enlace de la compilación de EAS, descarga el APK e instálalo en Android. Después inicia Metro como en el escenario A. Los cambios de JavaScript y TypeScript se cargan desde Metro con el mismo APK. Los cambios en dependencias o configuración nativa pueden requerir una compilación nueva.
+Descarga el APK desde el enlace de EAS e instálalo como actualización sobre el cliente existente, con el mismo paquete (`com.brayan11ga.cleanpro`) y la misma firma. Así se conservan los datos locales. Inicia Metro como en el escenario A.
+
+El cliente existente puede cargar el rediseño de JavaScript y TypeScript desde Metro. El nombre **CleanPro** y el icono del lanzador Android forman parte del binario y requieren recompilar e instalar el APK actualizado.
 
 ## Pruebas y validaciones
+
+### Revisión del rediseño en week-07
+
+- TypeScript pasó y Node aprobó las 48 pruebas con el aislamiento predeterminado.
+- La exportación de bundles terminó en Android y web. En Edge se revisaron anchos de 320 y 390 px con 12 servicios de prueba y peticiones interceptadas. Se comprobaron búsqueda, orden, modo compacto, paginación, pestañas, favoritos, formularios, errores de Zod y recuperación ante fallos de red e hidratación.
+- En el detalle, la foto midió 280 y 350 px de ancho respectivamente, con 20 px de margen a cada lado. Se comprobó **Sin imagen** para una URL vacía y para una imagen que devolvió error.
+- Una prueba aislada de la sección del PIN a ambos anchos verificó la máscara, los mensajes, el bloqueo de acciones y la confirmación de borrado. Usó almacenamiento en memoria. La comprobación de SecureStore, el teclado del sistema y el icono del lanzador en el dispositivo sigue pendiente para este rediseño.
+- La consulta en línea de `pnpm exec expo install --check` recomendó actualizar siete paquetes (Expo, Expo Asset, Expo Font, Expo Status Bar, React Native, Safe Area Context y Screens). Se conservaron las versiones declaradas.
+
+### Validación académica anterior en week-07
 
 | Verificación | Resultado |
 | --- | --- |
@@ -179,7 +201,7 @@ try {
 
 ## Evidencias
 
-Capturas tomadas por el desarrollador durante las pruebas en un dispositivo Android físico.
+Capturas de la validación académica anterior al rediseño, tomadas por el desarrollador en un dispositivo Android físico.
 
 ### Preferencias con MMKV
 
