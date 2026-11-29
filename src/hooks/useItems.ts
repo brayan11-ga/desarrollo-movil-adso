@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { catalogQueryOptions } from "../services/servicesQueries";
 
-// Consulta el catálogo y comparte el resultado entre Inicio y Favoritos.
-export function useItems() {
-  return useQuery(catalogQueryOptions);
+// Comparte el catálogo con Inicio, Favoritos y su contador.
+export function useItems({ enabled = true } = {}) {
+  return useQuery({ ...catalogQueryOptions, enabled });
 }

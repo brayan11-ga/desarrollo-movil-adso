@@ -15,6 +15,7 @@ import { useItems } from "../hooks/useItems";
 import type { Service } from "../types";
 import { useFavoritesStore } from "../stores/favoritesStore";
 import { services as previousServices } from "../data/mockData";
+import { resolveFavoriteServices } from "../utils/resolveFavoriteServices";
 import type { RootTabParamList } from "../navigation/types";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
@@ -30,10 +31,7 @@ export default function FavoritesScreen() {
   const previousFavorites = previousServices.filter((service) =>
     favoriteIds.includes(service.id),
   );
-  const apiFavorites = (data?.services ?? []).filter((service) =>
-    favoriteIds.includes(service.id),
-  );
-  const favoriteServices = [...apiFavorites, ...previousFavorites];
+  const favoriteServices = resolveFavoriteServices(favoriteIds, data?.services, previousServices);
   const hasApiFavorites = favoriteIds.length > previousFavorites.length;
 
   return (

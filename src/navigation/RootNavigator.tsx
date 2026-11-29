@@ -18,6 +18,9 @@ import EditScreen from '../screens/EditScreen';
 import FavoritesScreen from '../screens/FavoritesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { useFavoritesStore } from '../stores/favoritesStore';
+import { services as previousServices } from '../data/mockData';
+import { useItems } from '../hooks/useItems';
+import { resolveFavoriteServices } from '../utils/resolveFavoriteServices';
 import { COLORS, TYPOGRAPHY } from '../theme';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
@@ -62,7 +65,13 @@ function HomeStackNavigator() {
 export default function RootNavigator() {
   const { bottom } = useSafeAreaInsets();
   // El badge se actualiza cuando cambia el total, sin suscribir todo el store.
-  const favoriteCount = useFavoritesStore((state) => state.favoriteIds.length);
+  const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
+  const { data } = useItems({ enabled: false });
+  const favoriteCount = resolveFavoriteServices(
+    favoriteIds,
+    data?.services,
+    previousServices,
+  ).length;
 
   return (
     <>
