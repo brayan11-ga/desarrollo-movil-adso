@@ -1,220 +1,83 @@
-# CleanPro
+# CleanPro — Semana 05
 
-CleanPro es una aplicación móvil para consultar y registrar servicios de limpieza residencial y comercial.
+## Descripción
 
-## Semana 05
+Catálogo remoto de servicios de limpieza residencial y comercial con favoritos persistentes y un formulario de creación.
 
-### API y datos
+## Objetivos de aprendizaje
 
-Axios se conecta a [MockAPI](https://6aee43a0a677fe0fc14fd3b9.mockapi.io/services). La URL base es `https://6aee43a0a677fe0fc14fd3b9.mockapi.io`. Puedes cambiarla con `EXPO_PUBLIC_API_URL`. La base debe terminar antes de `/services`.
-
-| Petición | Resultado |
-| --- | --- |
-| `GET /services` | Catálogo de servicios |
-| `GET /services/:id` | Detalle del servicio con ese ID |
-| `POST /services` | Servicio creado, incluido el ID asignado por MockAPI |
-
-Cada servicio tiene `id`, `name`, `description`, `category`, `duration` e `image` de tipo texto. El campo `price` es un número en pesos colombianos. Al crear un servicio, el formulario exige nombre y precio mayor que cero. El servidor asigna el ID. Una URL de imagen vacía muestra «Sin imagen».
-
-### Hooks
-
-- `useItems` consulta el catálogo con la clave `['services']`. Inicio y Favoritos comparten el resultado.
-- `useItemById` consulta un detalle con la clave `['services', id]`. Espera a recibir un ID antes de consultar.
-- `useCreateItem` envía el formulario. Tras un POST exitoso, invalida `['services']` para que la lista se actualice al volver.
-
-TanStack Query gestiona los datos de MockAPI. Zustand conserva los IDs favoritos en el dispositivo. Los favoritos guardados en semana 04 siguen abriendo sus fichas locales.
-
-### Interfaz y favoritos
-
-CleanPro utiliza azul claro, azul profundo y blanco. El tema centralizado alimenta el encabezado, el buscador, las tarjetas y los controles de navegación. `ServiceImage` muestra las imágenes remotas y presenta «Sin imagen» con un icono cuando la URL está vacía.
-
-Inicio, Detalle y Favoritos muestran mensajes de carga y permiten reintentar consultas fallidas. Los favoritos históricos se mantienen disponibles si falla el catálogo remoto. Al arrancar, la aplicación espera a que AsyncStorage recupere los favoritos. Si falla la lectura, la pantalla de hidratación permite reintentar.
-
-En semana 05 el badge cuenta todos los IDs almacenados. Puede superar el número de tarjetas visibles si un ID remoto deja de estar disponible. Conciliar ese conteo con el catálogo remoto y los favoritos históricos queda pendiente en una tarea funcional aparte.
-
-«Nuevo servicio» abre el formulario de seis campos. Nombre y precio son obligatorios. El botón «Guardar servicio» muestra «Guardando…» y queda deshabilitado durante el envío. El formulario distingue los errores de validación de los errores del servidor.
-
-### Versiones
-
-- Expo SDK 58 (`expo` `58.0.17`), React `19.3.0`, React Native `0.88.0` y React Native Web `0.21.4`.
-- Axios `1.21.0`, TanStack Query `5.106.1`, Zustand `5.0.16` y AsyncStorage `2.2.0`.
-- React Navigation `7.5.1`, Bottom Tabs y Native Stack `7.21.0`, `@expo/vector-icons` `15.1.1` y TypeScript `6.0.3`.
-
-### Ejecutar la app
-
-Desde la raíz del proyecto:
-
-```bash
-pnpm install --frozen-lockfile
-pnpm exec expo start --go --lan
-```
-
-Usa Expo Go compatible con SDK 58. Escanea el QR desde un teléfono en la misma red o pulsa `a` con un emulador Android abierto. Para la versión web, ejecuta `pnpm web`. En Inicio puedes buscar, deslizar para actualizar en móvil y elegir «Nuevo servicio».
-
-Ejecuta `pnpm typecheck` y `pnpm test` para verificar los tipos y las pruebas del store de favoritos incluidas en esta rama.
-
-### Capturas de semana 05
-
-Pendientes: catálogo, detalle, formulario y catálogo después de crear un servicio.
-
-## Semana 04 (documentación histórica)
-
-Las secciones siguientes documentan la entrega previa y sus capturas. Las instrucciones de ejecución, las versiones y el diseño vigentes figuran en Semana 05.
-
-## Dominio
-
-Empresa de limpieza residencial y comercial. El catálogo presenta servicios ficticios con categorías, descripciones, precios estimados en pesos colombianos y duración aproximada.
+- Consumir MockAPI con Axios y gestionar consultas con TanStack Query.
+- Distinguir carga, error, datos disponibles, reintento y actualización manual.
+- Crear un servicio con el formulario de estado local e invalidar el catálogo tras guardar.
 
 ## Funcionalidades
 
-- Catálogo de 12 servicios mediante `FlatList`.
-- Búsqueda por nombre, descripción y categoría, sin distinguir mayúsculas ni tildes.
-- Limpieza de la consulta y mensaje personalizado cuando no hay resultados.
-- Ajuste de pantalla para el teclado.
-- Tarjetas reutilizables con información de los servicios.
-- Navegación por pestañas entre Inicio y Favoritos.
-- Navegación Stack desde el catálogo hasta el detalle de un servicio.
-- Envío de `id` y `name` mediante parámetros de navegación tipados.
-- Agregar y quitar favoritos desde las tarjetas o el detalle.
-- Estado global de favoritos con Zustand y persistencia con AsyncStorage.
-- Badge en la pestaña Favoritos con el total guardado; se oculta cuando está vacío.
-- Pantalla de carga mientras se recuperan los favoritos y reintento si falla la lectura.
+- Catálogo remoto con búsqueda y actualización al deslizar. Detalle consultado por ID.
+- Formulario de creación con `useState`, validación local y estado de envío.
+- Favoritos persistentes compatibles con los IDs del catálogo local histórico.
 
 ## Tecnologías
 
-- Expo SDK `58.0.17`
-- React `19.3.0`
-- React Native `0.88.0`
-- TypeScript `6.0.3`
-- React Navigation 7
-- Zustand 5
-- AsyncStorage `2.2.0`
-- `@expo/vector-icons`
-- `pnpm`
+Expo 58.0.17, React Native 0.88.0, React 19.3.0, TypeScript 6.0.3, Axios 1.21.0, TanStack Query 5.106.1, Zustand 5.0.16, AsyncStorage 2.2.0 y React Navigation Native 7.5.1.
 
-## Instalación y ejecución
-
-Desde la raíz del proyecto, ejecuta:
-
-```bash
-pnpm install
-pnpm start
-```
-
-Abre la aplicación en Expo Go o en un emulador compatible. También puedes utilizar `pnpm android`, `pnpm ios` o `pnpm web`, si estos comandos están configurados en `package.json`.
-
-## Navegación
-
-La aplicación utiliza dos niveles de navegación:
-
-- **Bottom Tabs:** permite cambiar entre Inicio y Favoritos.
-- **Native Stack:** permite navegar desde el catálogo hasta el detalle de un servicio.
-
-La navegación se encuentra tipada mediante `RootTabParamList` y `HomeStackParamList`. Desde Favoritos se abre el mismo detalle dentro del Stack de Inicio.
-
-## Pantallas
-
-### Inicio
-
-Presenta el catálogo de servicios y la búsqueda. Cada servicio permite acceder a su pantalla de detalle. El corazón de cada tarjeta agrega o quita el favorito sin abrir el detalle.
-
-### Detalle del servicio
-
-Muestra la información del servicio seleccionado y recibe su identificador y nombre mediante parámetros tipados. Su botón permite agregar o quitar el favorito y refleja los cambios del estado global.
-
-### Favoritos
-
-Obtiene los identificadores desde Zustand y resuelve los servicios contra el catálogo existente. Permite quitar un favorito desde la tarjeta o abrir su detalle.
-
-## Estado global y persistencia
-
-`src/stores/favoritesStore.ts` es la única fuente de favoritos. Usa `create<FavoritesStore>()`, el estado `favoriteIds: string[]` y las acciones inmutables `addFavorite(id)` y `removeFavorite(id)`. Agregar un ID existente no lo duplica.
-
-El middleware `persist` utiliza `createJSONStorage(() => AsyncStorage)` y la clave `cleanpro-favorites`. `partialize` guarda únicamente `favoriteIds`; los datos completos del catálogo, las acciones y el estado de hidratación no se almacenan.
-
-`onRehydrateStorage` controla los estados `loading`, `ready` y `error`. `App.tsx` espera a `ready` antes de montar la navegación para evitar listas vacías o corazones incorrectos durante el inicio. Si falla la lectura, muestra un reintento. El estado temporal de hidratación utiliza el setter original de Zustand para no escribir sobre los favoritos guardados.
-
-Las pantallas seleccionan únicamente los IDs, las acciones o el booleano que necesitan. `ItemCard` recibe el estado y el callback desde su pantalla. `RootNavigator` selecciona `favoriteIds.length` para actualizar `tabBarBadge` automáticamente.
-
-## Diseño y estructura
-
-La interfaz conserva la identidad visual de CleanPro: encabezado verde oscuro, fondo claro y tarjetas blancas. Los colores, tamaños de texto y espacios reutilizables se centralizan en `src/theme/index.ts`.
-
-El catálogo utiliza datos locales de prueba y no requiere conexión a una API externa.
-
-Estructura principal:
+## Arquitectura del proyecto
 
 ```text
-src/
-├── components/
-├── data/
-├── navigation/
-├── screens/
-├── stores/
-├── theme/
-└── types/
-
-
-App.tsx
-README.md
+App.tsx          Proveedor de consultas e hidratación
+src/services/    Cliente Axios y operaciones sobre servicios
+src/hooks/       Consulta del catálogo, detalle y creación
+src/screens/     Catálogo, detalle, favoritos y formulario
+src/navigation/  Rutas tipadas y contador de favoritos
+src/components/  Tarjetas, imagen y estados de consulta
+src/stores/      Favoritos persistentes
+src/data/        Catálogo local histórico
+src/utils/       Resolución compartida de favoritos
+tests/           Persistencia y coherencia del contador
 ```
 
-## Verificación de la Semana 04
+## Instalación
 
-```bash
+```powershell
+pnpm install --frozen-lockfile
+```
+
+## Ejecución
+
+Ejecuta `pnpm start` y abre el proyecto en Expo Go compatible con SDK 58. Para Android por USB, también puedes usar `pnpm android`. La API del catálogo requiere conexión.
+
+## Decisiones técnicas
+
+TanStack Query comparte la consulta del catálogo y distingue las consultas de detalle por ID. Una creación exitosa invalida las consultas bajo `services`. El contador observa la caché sin iniciar una petición adicional y usa la misma resolución que Favoritos. Conserva los servicios históricos y los últimos datos disponibles. El marco define la proporción de las imágenes y su contenido ocupa todo el espacio con `cover`.
+
+## Pruebas
+
+```powershell
 pnpm typecheck
 pnpm test
-pnpm dlx expo-doctor
+pnpm exec expo install --check
+git diff --check
 ```
 
-Las pruebas usan el ejecutor de Node.js, el store real y Zustand. Solo sustituyen AsyncStorage por almacenamiento asíncrono en memoria. Comprueban acciones inmutables, ausencia de duplicados, persistencia exclusiva de IDs, restauración en otra instancia, lectura demorada, errores, reintento y suscripción al total.
+Las pruebas de Node sustituyen AsyncStorage y resuelven favoritos con catálogos en memoria. Las verificaciones automatizadas no ejecutan mutaciones de MockAPI.
 
-Resultados de esta entrega: TypeScript sin errores, ocho pruebas aprobadas y exportación del bundle Android con Metro completada (967 módulos). La exportación comprueba la resolución de imports y assets; no ejecuta la aplicación en Android.
+La instalación con lockfile, TypeScript, Git y las 12 pruebas pasaron. Expo devolvió siete recomendaciones de actualización. En Android se comprobó cargar el catálogo remoto, abrir el detalle y acceder al formulario.
 
-Estas pruebas no validan el almacenamiento nativo ni sustituyen cerrar completamente la aplicación y abrirla nuevamente en Android.
+## Evidencias
 
-La ejecución de Expo Doctor durante esta entrega aprobó 19 de 20 controles. Detectó diferencias en versiones ya declaradas antes de la migración:
+Capturas actuales en Android con Expo Go 58.0.5.
 
-| Paquete | Instalado | Esperado por Doctor |
-| --- | --- | --- |
-| `expo` | `58.0.17` | `~58.0.23` |
-| `expo-font` | `58.0.9` | `~58.0.11` |
-| `react-native` | `0.88.0` | `0.88.1` |
-| `react-native-safe-area-context` | `5.10.1` | `~5.11.1` |
-| `react-native-screens` | `4.30.0` | `~4.30.1` |
+- [Catálogo remoto](screenshots/05-catalogo-remoto-android.png) con los servicios consultados.
+- [Detalle](screenshots/06-detalle-android.png) con la imagen ocupando el marco.
+- [Nuevo servicio](screenshots/07-nuevo-servicio-android.png) con los campos de creación.
 
-La alineación de estas versiones queda pendiente; esta migración conserva las dependencias y el lockfile existentes.
+Las capturas `01` a `04` son evidencias históricas de la semana anterior.
 
-### Comprobación manual en Android
+## Limitaciones conocidas
 
-1. Ejecuta `pnpm start` y abre el proyecto en Expo Go compatible o usa `pnpm android` con un emulador configurado.
-2. Comprueba la búsqueda por nombre, categoría y descripción, incluidas tildes y limpieza de consulta.
-3. Pulsa el corazón de dos tarjetas. Confirma que no se abre el detalle, que los corazones cambian y que el badge indica `2`.
-4. Abre Favoritos. Comprueba los mismos dos servicios y abre uno de sus detalles. Verifica nombre, imagen, precio y duración.
-5. Quita y vuelve a agregar ese favorito desde el detalle. Confirma que la lista, las tarjetas y el badge se sincronizan.
-6. Cierra completamente la aplicación desde aplicaciones recientes o mediante «Forzar detención». No borres sus datos ni la reinstales.
-7. Abre nuevamente el proyecto. Confirma que los favoritos, corazones y badge se restauran sin mostrar temporalmente un estado vacío.
-8. Quita todos los favoritos. Comprueba el mensaje vacío y que el badge desaparece. Repite el cierre completo y la apertura; debe continuar vacío.
-9. Comprueba el botón Atrás de Android y el regreso entre las pestañas y el detalle.
+Expo recomienda Expo ~58.1.0, Expo Asset ~58.0.21, Expo Font ~58.0.12, Expo StatusBar ~58.0.5, React Native 0.88.1, Safe Area Context ~5.11.1 y Screens ~4.30.1. El catálogo y las imágenes remotos dependen de la disponibilidad del servidor.
 
-Estas comprobaciones manuales quedan pendientes hasta ejecutarse en un dispositivo físico o emulador.
+## Autor
 
-## Capturas de evidencia
-
-Las capturas de pantalla se almacenan en la carpeta `screenshots/`, ubicada en la raíz del proyecto. Screenshots de evidencia de la semana 04.
-
-### 01 — Pantalla principal
-
-![Pantalla de Inicio](screenshots/01-home-tabs.png)
-
-### 02 — Detalle de servicio
-
-![Detalle del servicio](screenshots/02-detalle-favorito.png)
-
-### 03 — Favoritos y badge
-
-![Pantalla de Favoritos](screenshots/03-favoritos-badge.png)
-
-### 04 — Persistencia
-
-![Persistencia al Cerrar la App](/screenshots/04-persistencia-asyncstorage.png)
+Brayan David García Vera.<br>
+Tecnólogo en Análisis y Desarrollo de Software — SENA.<br>
+[GitHub](https://github.com/brayan11-ga)
