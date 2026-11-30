@@ -15,6 +15,7 @@ interface ItemCardProps {
   service: Service;
   isFavorite: boolean;
   compact?: boolean;
+  favoriteDisabled?: boolean;
   onToggleFavorite: () => void;
   onPress: () => void;
 }
@@ -23,6 +24,7 @@ export default function ItemCard({
   service,
   isFavorite,
   compact = false,
+  favoriteDisabled = false,
   onToggleFavorite,
   onPress,
 }: ItemCardProps) {
@@ -30,9 +32,10 @@ export default function ItemCard({
 
   const favoriteButton = (
     <Pressable
-      accessibilityLabel={favoriteLabel}
+      accessibilityLabel={favoriteDisabled ? "Favoritos no disponibles" : favoriteLabel}
       accessibilityRole="button"
-      accessibilityState={{ selected: isFavorite }}
+      accessibilityState={{ selected: isFavorite, disabled: favoriteDisabled }}
+      disabled={favoriteDisabled}
       onPress={(event) => {
         // El corazón cambia favoritos sin abrir el detalle de la tarjeta.
         event.stopPropagation();
@@ -41,6 +44,7 @@ export default function ItemCard({
       style={({ pressed }) => [
         compact ? styles.compactFavoriteButton : styles.favoriteButton,
         isFavorite && styles.favoriteButtonActive,
+        favoriteDisabled && styles.favoriteButtonDisabled,
         pressed && styles.favoriteButtonPressed,
       ]}
     >
@@ -196,6 +200,7 @@ const styles = StyleSheet.create({
   favoriteButtonActive: {
     backgroundColor: COLORS.primarySoft,
   },
+  favoriteButtonDisabled: { opacity: 0.55 },
   favoriteButtonPressed: {
     transform: [{ scale: 0.96 }],
   },

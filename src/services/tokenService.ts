@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { jwtSchema } from "../schemas/authSchema";
 import { AuthError, type AuthTokens } from "../types/auth";
+import { withTimeout } from "../utils/withTimeout";
 
 const accessKey = "cleanpro-auth-access-token";
 const refreshKey = "cleanpro-auth-refresh-token";
@@ -29,10 +30,11 @@ function queueStorage<T>(operation: () => Promise<T>): Promise<T> {
 
 async function readEntries(): Promise<TokenEntries> {
   try {
-    const [access, refresh] = await Promise.all([
+    const reads = Promise.all([
       SecureStore.getItemAsync(accessKey),
       SecureStore.getItemAsync(refreshKey),
     ]);
+    const [access, refresh] = await withTimeout(reads, 8_000, new AuthError("storage-read"));
     return { access, refresh };
   } catch {
     throw new AuthError("storage-read");

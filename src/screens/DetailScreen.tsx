@@ -23,7 +23,8 @@ type DetailScreenProps = NativeStackScreenProps<HomeStackParamList, "HomeDetail"
 export default function DetailScreen({ route, navigation }: DetailScreenProps) {
   const { id } = route.params;
 
-  const favorite = useFavoritesStore((state) => state.favoriteIds.includes(id));
+  const favoritesReady = useFavoritesStore((state) => state.hydrationStatus === "ready");
+  const favorite = useFavoritesStore((state) => state.hydrationStatus === "ready" && state.favoriteIds.includes(id));
   const addFavorite = useFavoritesStore((state) => state.addFavorite);
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
 
@@ -69,7 +70,8 @@ export default function DetailScreen({ route, navigation }: DetailScreenProps) {
     );
   }
 
-  const favoriteLabel = favorite ? "Quitar de favoritos" : "Agregar a favoritos";
+  const favoriteAction = favorite ? "Quitar de favoritos" : "Agregar a favoritos";
+  const favoriteLabel = favoritesReady ? favoriteAction : "Favoritos no disponibles";
 
   return (
     <ScrollView style={styles.container}>
@@ -108,11 +110,13 @@ export default function DetailScreen({ route, navigation }: DetailScreenProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={favoriteLabel}
-          accessibilityState={{ selected: favorite }}
+          accessibilityState={{ selected: favorite, disabled: !favoritesReady }}
+          disabled={!favoritesReady}
           onPress={() => (favorite ? removeFavorite(id) : addFavorite(id))}
           style={({ pressed }) => [
             styles.favoriteButton,
             favorite && styles.favoriteButtonActive,
+            !favoritesReady && styles.favoriteButtonDisabled,
             pressed && styles.favoriteButtonPressed,
           ]}
         >
@@ -209,6 +213,7 @@ const styles = StyleSheet.create({
   favoriteButtonActive: {
     backgroundColor: COLORS.primarySoft,
   },
+  favoriteButtonDisabled: { opacity: 0.65 },
   favoriteButtonPressed: {
     transform: [{ scale: 0.99 }],
   },

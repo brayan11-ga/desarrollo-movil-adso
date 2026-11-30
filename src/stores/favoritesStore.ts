@@ -2,6 +2,7 @@
 import { create, type StateCreator } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { withTimeout } from "../utils/withTimeout";
 
 interface FavoritesStore {
   favoriteIds: string[];
@@ -19,26 +20,34 @@ const createFavoritesState: StateCreator<
   [["zustand/persist", PersistedFavorites]]
 > = (setHydrationState, get, api) =>
   persist<FavoritesStore, [], [], PersistedFavorites>(
-    (set) => ({
+    (set, getState) => ({
       favoriteIds: [],
       hydrationStatus: "loading",
 
       // Las acciones son inmutables; agregar el mismo ID no duplica favoritos.
-      addFavorite: (id) =>
+      addFavorite: (id) => {
+        if (getState().hydrationStatus !== "ready") return;
         set((state) =>
           state.favoriteIds.includes(id)
             ? state
             : { favoriteIds: [...state.favoriteIds, id] },
-        ),
-      removeFavorite: (id) =>
+        );
+      },
+      removeFavorite: (id) => {
+        if (getState().hydrationStatus !== "ready") return;
         set((state) => ({
           favoriteIds: state.favoriteIds.filter((favoriteId) => favoriteId !== id),
-        })),
+        }));
+      },
     }),
     {
       // AsyncStorage recupera los favoritos incluso después de cerrar la app.
       name: "cleanpro-favorites",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => ({
+        getItem: (name) => withTimeout(AsyncStorage.getItem(name), 8_000, new Error("La lectura de favoritos tardó demasiado.")),
+        setItem: (name, value) => AsyncStorage.setItem(name, value),
+        removeItem: (name) => AsyncStorage.removeItem(name),
+      })),
       // Solo persistimos IDs, sin acciones ni estado temporal de hidratación.
       partialize: (state) => ({ favoriteIds: state.favoriteIds }),
       onRehydrateStorage: (state) => {

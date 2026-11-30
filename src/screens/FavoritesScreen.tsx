@@ -20,6 +20,21 @@ import type { RootTabParamList } from "../navigation/types";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 
 export default function FavoritesScreen() {
+  const hydrationStatus = useFavoritesStore((state) => state.hydrationStatus);
+  if (hydrationStatus !== "ready") {
+    return (
+      <View style={styles.container}>
+        <ServiceQueryStatus
+          message={hydrationStatus === "loading" ? "Cargando favoritos…" : "No se pudieron recuperar los favoritos de este dispositivo."}
+          onRetry={hydrationStatus === "error" ? () => void useFavoritesStore.persist.rehydrate() : undefined}
+        />
+      </View>
+    );
+  }
+  return <FavoriteServices />;
+}
+
+function FavoriteServices() {
   const navigation =
     useNavigation<BottomTabNavigationProp<RootTabParamList>>();
 
@@ -39,10 +54,10 @@ export default function FavoritesScreen() {
       <View style={styles.header}>
         <View style={[styles.column, styles.intro]}>
           <Text accessibilityRole="header" style={styles.title}>
-            Mis servicios favoritos
+            Favoritos del dispositivo
           </Text>
           <Text style={styles.subtitle}>
-            Aquí encontrarás los servicios que guardaste.
+            Servicios guardados en este dispositivo.
           </Text>
         </View>
       </View>

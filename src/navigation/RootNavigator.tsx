@@ -1,200 +1,66 @@
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useEffect } from "react";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CleanProBrand from "../components/CleanProBrand";
+import { useAuthStore } from "../stores/authStore";
+import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
+import AppNavigator from "./AppNavigator";
+import AuthNavigator from "./AuthNavigator";
+import type { RootStackParamList } from "./types";
 
-import type {
-  HomeStackParamList,
-  RootTabParamList,
-} from './types';
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
-import HomeScreen from '../screens/HomeScreen';
-import CreateScreen from '../screens/CreateScreen';
-import DetailScreen from '../screens/DetailScreen';
-import EditScreen from '../screens/EditScreen';
-import FavoritesScreen from '../screens/FavoritesScreen';
-import SettingsScreen from '../screens/SettingsScreen';
-import { useFavoritesStore } from '../stores/favoritesStore';
-import { services as previousServices } from '../data/mockData';
-import { useItems } from '../hooks/useItems';
-import { resolveFavoriteServices } from '../utils/resolveFavoriteServices';
-import { COLORS, TYPOGRAPHY } from '../theme';
-
-const Tab = createBottomTabNavigator<RootTabParamList>();
-const Stack = createNativeStackNavigator<HomeStackParamList>();
-
-function HomeStackNavigator() {
+function SessionLoadingScreen() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        contentStyle: styles.scene,
-        headerStyle: styles.header,
-        headerTitleStyle: styles.headerTitle,
-        headerTintColor: COLORS.primary,
-        headerShadowVisible: true,
-      }}
-    >
-      <Stack.Screen
-        name="HomeList"
-        component={HomeScreen}
-        options={{ title: 'Servicios', headerShown: false }}
-      />
-
-      <Stack.Screen
-        name="HomeDetail"
-        component={DetailScreen}
-        options={{ title: 'Detalle del servicio' }}
-      />
-      <Stack.Screen
-        name="CreateService"
-        component={CreateScreen}
-        options={{ title: 'Nuevo servicio' }}
-      />
-      <Stack.Screen
-        name="EditService"
-        component={EditScreen}
-        options={{ title: 'Editar servicio' }}
-      />
-    </Stack.Navigator>
+    <SafeAreaView style={styles.loading}>
+      <CleanProBrand />
+      <View style={styles.progress}>
+        <ActivityIndicator color={COLORS.primary} size="large" aria-hidden />
+        <Text accessibilityLiveRegion="polite" style={styles.message}>Verificando sesión…</Text>
+      </View>
+    </SafeAreaView>
   );
 }
 
 export default function RootNavigator() {
-  const { bottom } = useSafeAreaInsets();
-  // El badge se actualiza cuando cambia el total, sin suscribir todo el store.
-  const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
-  const { data } = useItems({ enabled: false });
-  const favoriteCount = resolveFavoriteServices(
-    favoriteIds,
-    data?.services,
-    previousServices,
-  ).length;
+  const accountId = useAuthStore(({ isAuthenticated, user }) => isAuthenticated ? user?.id : undefined);
+  const checkingSession = useAuthStore(({ hydrationStatus, isLoggingOut }) =>
+    !isLoggingOut && (hydrationStatus === "idle" || hydrationStatus === "loading"),
+  );
+
+  useEffect(() => {
+    const { hydrationStatus, restoreSession } = useAuthStore.getState();
+    if (hydrationStatus === "idle") void restoreSession();
+  }, []);
 
   return (
-    <>
-      <StatusBar style="dark" />
-      <Tab.Navigator
-        screenOptions={{
-          headerStyle: styles.header,
-          headerTitleStyle: styles.headerTitle,
-          sceneStyle: styles.scene,
-          tabBarStyle: [styles.tabBar, { height: 56 + bottom }],
-          tabBarActiveTintColor: COLORS.primary,
-          tabBarInactiveTintColor: COLORS.muted,
-          tabBarLabelPosition: 'below-icon',
-          tabBarLabelStyle: styles.tabLabel,
-          tabBarItemStyle: styles.tabItem,
-          tabBarIconSize: 23,
-          tabBarIconStyle: styles.tabIcon,
-        }}
-      >
-        <Tab.Screen
-          name="Home"
-          component={HomeStackNavigator}
-          options={{
-            title: 'Inicio',
-            headerShown: false,
-            tabBarIcon: ({ focused, color, size }) => (
-              <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
-                <Ionicons
-                  name={focused ? 'home' : 'home-outline'}
-                  color={color}
-                  size={size}
-                  aria-hidden
-                />
-              </View>
-            ),
-          }}
-        />
-
-        <Tab.Screen
-          name="Favorites"
-          component={FavoritesScreen}
-          options={{
-            title: 'Favoritos',
-            tabBarBadge: favoriteCount > 0 ? favoriteCount : undefined,
-            tabBarBadgeStyle: styles.tabBadge,
-            tabBarIcon: ({ focused, color, size }) => (
-              <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
-                <Ionicons
-                  name={focused ? 'heart' : 'heart-outline'}
-                  color={color}
-                  size={size}
-                  aria-hidden
-                />
-              </View>
-            ),
-          }}
-        />
-
-        <Tab.Screen
-          name="Settings"
-          component={SettingsScreen}
-          options={{
-            title: 'Configuración',
-            headerShown: false,
-            tabBarIcon: ({ focused, color, size }) => (
-              <View style={[styles.tabIcon, focused && styles.tabIconActive]}>
-                <Ionicons
-                  name={focused ? 'settings' : 'settings-outline'}
-                  color={color}
-                  size={size}
-                  aria-hidden
-                />
-              </View>
-            ),
-          }}
-        />
-      </Tab.Navigator>
-    </>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: "none", contentStyle: styles.scene }}>
+      {checkingSession ? (
+        <Stack.Screen name="SessionLoading" component={SessionLoadingScreen} />
+      ) : accountId !== undefined ? (
+        <Stack.Screen name="App" navigationKey={`account-${accountId}`} component={AppNavigator} />
+      ) : (
+        <Stack.Screen name="Auth" component={AuthNavigator} />
+      )}
+    </Stack.Navigator>
   );
 }
 
 const styles = StyleSheet.create({
-  scene: {
-    backgroundColor: COLORS.background,
+  scene: { backgroundColor: COLORS.background },
+  loading: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.xl,
+    gap: SPACING.section,
   },
-  header: {
-    backgroundColor: COLORS.surface,
-  },
-  headerTitle: {
-    color: COLORS.text,
-    fontSize: TYPOGRAPHY.size.brand,
-    fontWeight: TYPOGRAPHY.weight.bold,
-  },
-  tabBar: {
-    backgroundColor: COLORS.surface,
-    borderTopColor: COLORS.border,
-    borderTopWidth: 1,
-    elevation: 0,
-    shadowOpacity: 0,
-  },
-  tabItem: {
-    paddingHorizontal: 2,
-  },
-  tabLabel: {
-    fontSize: TYPOGRAPHY.size.caption,
-    fontWeight: TYPOGRAPHY.weight.semibold,
-  },
-  tabBadge: {
-    color: COLORS.onPrimary,
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.surface,
-    borderWidth: 1,
-    fontSize: TYPOGRAPHY.size.caption,
-    fontWeight: TYPOGRAPHY.weight.bold,
-  },
-  tabIcon: {
-    width: 52,
-    height: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-  },
-  tabIconActive: {
-    backgroundColor: COLORS.primarySoft,
+  progress: { alignItems: "center", gap: SPACING.md },
+  message: {
+    color: COLORS.textSecondary,
+    fontSize: TYPOGRAPHY.size.body,
+    lineHeight: TYPOGRAPHY.lineHeight.body,
+    textAlign: "center",
   },
 });

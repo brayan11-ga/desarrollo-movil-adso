@@ -38,6 +38,7 @@ export default function HomeScreen() {
 
   // Cada selector suscribe únicamente los IDs o la acción que necesita la pantalla.
   const favoriteIds = useFavoritesStore((state) => state.favoriteIds);
+  const favoritesReady = useFavoritesStore((state) => state.hydrationStatus === "ready");
   const addFavorite = useFavoritesStore((state) => state.addFavorite);
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
 
@@ -85,7 +86,8 @@ export default function HomeScreen() {
         <ItemCard
           service={item}
           compact={compactMode}
-          isFavorite={favoriteIds.includes(item.id)}
+          isFavorite={favoritesReady && favoriteIds.includes(item.id)}
+          favoriteDisabled={!favoritesReady}
           onToggleFavorite={() =>
             favoriteIds.includes(item.id)
               ? removeFavorite(item.id)
@@ -99,7 +101,7 @@ export default function HomeScreen() {
         />
       </View>
     ),
-    [navigation, favoriteIds, addFavorite, removeFavorite, compactMode],
+    [navigation, favoriteIds, favoritesReady, addFavorite, removeFavorite, compactMode],
   );
 
   const renderSeparator = useCallback(

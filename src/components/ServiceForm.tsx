@@ -1,19 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRef, useState, type ComponentRef } from "react";
+import { useRef } from "react";
 import type { Control } from "react-hook-form";
 import {
   ActivityIndicator,
-  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
-  type LayoutChangeEvent,
 } from "react-native";
+import { useFormKeyboard } from "../hooks/useFormKeyboard";
 import type { ServiceFormData, ServiceFormInput } from "../schemas/serviceSchema";
 import { COLORS, SPACING, TYPOGRAPHY } from "../theme";
 import FormField from "./FormField";
@@ -28,56 +25,10 @@ type ServiceFormProps = {
 
 export default function ServiceForm({ control, onSubmit, isSaving, submitLabel, errorMessage }: ServiceFormProps) {
   const submitting = useRef(false);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const focusedInput = useRef<ReturnType<typeof TextInput.State.currentlyFocusedInput>>(null);
-  const scrollY = useRef(0);
-  const scrollHeight = useRef(0);
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
-  const isAndroid = Platform.OS === "android";
-  const isIOS = Platform.OS === "ios";
-
-  function scrollToFocusedInput() {
-    const scroll = scrollRef.current;
-    const input = focusedInput.current;
-    if (!scroll || !input) return;
-
-    scroll.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) => {
-      const keyboardTop = isIOS ? Keyboard.metrics()?.screenY : undefined;
-      const bottom = Math.min(top + height, keyboardTop ?? Infinity);
-
-      input.measureInWindow((_inputX, inputTop, _inputWidth, inputHeight) => {
-        if (scrollRef.current !== scroll || TextInput.State.currentlyFocusedInput() !== input) return;
-
-        const offset = inputTop < top
-          ? inputTop - top
-          : Math.max(0, inputTop + inputHeight + SPACING.sm - bottom);
-
-        if (offset !== 0) {
-          scroll.scrollTo({ y: Math.max(0, scrollY.current + offset), animated: true });
-        }
-      });
-    });
-  }
-
-  function handleFieldFocus() {
-    if (!isAndroid && !isIOS) return;
-    focusedInput.current = TextInput.State.currentlyFocusedInput();
-    scrollToFocusedInput();
-  }
-
-  function handleScrollLayout({ nativeEvent: { layout: { height } } }: LayoutChangeEvent) {
-    const previousHeight = scrollHeight.current;
-    scrollHeight.current = height;
-    // En Android el foco puede llegar antes de que el teclado reduzca el área visible.
-    if (isAndroid && height < previousHeight) scrollToFocusedInput();
-  }
-
-  function measureKeyboardOffset({ nativeEvent: { layout: { y } } }: LayoutChangeEvent) {
-    scrollRef.current?.getNativeScrollRef()?.measureInWindow((_x, top) => {
-      // Compensa la posición real bajo el encabezado de navegación.
-      setKeyboardOffset(top - y);
-    });
-  }
+  const {
+    scrollRef, keyboardOffset, isAndroid, isIOS,
+    handleFieldFocus, handleScrollLayout, measureKeyboardOffset, handleScroll,
+  } = useFormKeyboard();
 
   async function submitForm() {
     if (submitting.current) return;
@@ -106,7 +57,7 @@ export default function ServiceForm({ control, onSubmit, isSaving, submitLabel, 
         automaticallyAdjustKeyboardInsets={isIOS}
         keyboardShouldPersistTaps="handled"
         onLayout={handleScrollLayout}
-        onScroll={({ nativeEvent }) => { scrollY.current = nativeEvent.contentOffset.y; }}
+        onScroll={handleScroll}
         scrollEventThrottle={16}
       >
         <FormField {...fieldProps} name="name" label="Nombre (obligatorio)" />
