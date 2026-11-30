@@ -4,7 +4,9 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { compileFunction } = require("node:vm");
 const ts = require("typescript");
+const loadModule = require("./helpers/loadModule.cjs");
 
+const timeouts = loadModule("../src/utils/withTimeout.ts");
 const storageKey = "cleanpro-favorites";
 const storePath = path.join(__dirname, "../src/stores/favoritesStore.ts");
 const compiledStore = ts.transpileModule(readFileSync(storePath, "utf8"), {
@@ -25,10 +27,11 @@ function loadStore(storage) {
   );
 
   evaluate(
-    (name) =>
-      name === "@react-native-async-storage/async-storage"
-        ? storage
-        : require(name),
+    (name) => {
+      if (name === "@react-native-async-storage/async-storage") return storage;
+      if (name === "../utils/withTimeout") return timeouts;
+      return require(name);
+    },
     storeModule,
     storeModule.exports,
   );
@@ -186,6 +189,28 @@ test("un error de lectura permite reintentar sin sobrescribir los favoritos", { 
   assert.equal(store.getState().hydrationStatus, "ready");
   assert.deepEqual(store.getState().favoriteIds, ["service-office"]);
   assert.equal(storage.writes.length, 0);
+});
+
+test("libera una hidratación pendiente sin sobrescribir los favoritos compartidos", { timeout: 3000 }, async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(console, "error", () => {});
+  const storage = createStorage(["service-office"]);
+  const read = t.mock.method(storage, "getItem", () => new Promise(() => {}));
+  const store = loadStore(storage);
+
+  store.getState().addFavorite("service-windows");
+  assert.equal(store.getState().hydrationStatus, "loading");
+  assert.deepEqual(storage.writes, []);
+  t.mock.timers.tick(8_000);
+  await new Promise(setImmediate);
+  assert.equal(store.getState().hydrationStatus, "error");
+  store.getState().removeFavorite("service-office");
+  assert.deepEqual(storage.writes, []);
+
+  read.mock.restore();
+  await store.persist.rehydrate();
+  assert.deepEqual(store.getState().favoriteIds, ["service-office"]);
+  assert.equal(store.getState().hydrationStatus, "ready");
 });
 
 test("un JSON ilegible muestra error y conserva el contenido para recuperarlo", { timeout: 2000 }, async (context) => {

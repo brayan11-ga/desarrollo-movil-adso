@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
-const { AxiosError, isAxiosError } = require("axios");
+const realAxios = require("axios");
+const { AxiosError, isAxiosError } = realAxios;
 const loadModule = require("./helpers/loadModule.cjs");
 
 const schemas = loadModule("../src/schemas/authSchema.ts");
 const authTypes = loadModule("../src/types/auth.ts");
+const timeouts = loadModule("../src/utils/withTimeout.ts");
 const accessKey = "cleanpro-auth-access-token";
 const refreshKey = "cleanpro-auth-refresh-token";
 const pinKey = "cleanpro-access-pin";
@@ -45,34 +47,51 @@ function createSecureStore(items = new Map([[pinKey, "0123"]])) {
 function setup(handlers = {}, secureStore = createSecureStore()) {
   const requests = [];
   const clients = [];
+  const instances = [];
 
-  async function send(client, path, body, config) {
-    const request = { client, path, body, ...config };
+  async function send(client, config) {
+    const authorization = config.headers.get("Authorization");
+    const request = {
+      client,
+      path: config.url,
+      body: typeof config.data === "string" ? JSON.parse(config.data) : config.data,
+      headers: authorization ? { Authorization: authorization } : undefined,
+      signal: config.signal,
+      intercepted: config.tokenVersion !== undefined,
+      retried: config.retried === true,
+    };
     requests.push(request);
-    assert.ok(handlers[path], `Petición inesperada: ${path}`);
-    return { data: await handlers[path](request) };
+    assert.ok(handlers[request.path], `Petición inesperada: ${request.path}`);
+    try {
+      const data = await handlers[request.path](request);
+      return { data, status: 200, statusText: "OK", headers: {}, config };
+    } catch (error) {
+      if (isAxiosError(error)) error.config = config;
+      throw error;
+    }
   }
 
   const axios = {
     isAxiosError,
     create(config) {
-      clients.push(config);
-      return {
-        get: (path, options) => send(config, path, undefined, options),
-        post: (path, body, options) => send(config, path, body, options),
-      };
+      const client = { ...config };
+      clients.push(client);
+      const instance = realAxios.create({ ...config, adapter: (request) => send(client, request) });
+      instances.push(instance);
+      return instance;
     },
   };
-  const shared = { "../schemas/authSchema": schemas, "../types/auth": authTypes };
+  const shared = { "../schemas/authSchema": schemas, "../types/auth": authTypes, "../utils/withTimeout": timeouts };
   const authApi = loadModule("../src/services/authApi.ts", { ...shared, axios });
   const authService = loadModule("../src/services/authService.ts", { ...shared, "./authApi": authApi });
   const tokenService = loadModule("../src/services/tokenService.ts", { ...shared, "expo-secure-store": secureStore });
   const { useAuthStore } = loadModule("../src/stores/authStore.ts", {
     ...shared,
+    "../services/authApi": authApi,
     "../services/authService": authService,
     "../services/tokenService": tokenService,
   });
-  return { state: useAuthStore.getState, tokenService, secureStore, requests, clients, axios };
+  return { state: useAuthStore.getState, tokenService, secureStore, requests, clients, instances, axios };
 }
 
 function httpError(status, data = { message: "detalle-sensible" }) {
@@ -84,6 +103,335 @@ function assertSignedOut(state) {
   assert.equal(state.user, null);
   assert.equal(state.accessToken, null);
 }
+
+test("envía el Bearer solo por el cliente de perfil de DummyJSON", async () => {
+  const { state, requests, clients, instances, axios } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/me": () => profile,
+    "/services": () => { throw httpError(401); },
+  });
+  const { apiClient } = loadModule("../src/services/api.ts", { axios });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+  await assert.rejects(apiClient.get("/services"), (error) => error.response?.status === 401);
+  assert.equal(requests[1].intercepted, true);
+  assert.equal(requests[1].client.baseURL, "https://dummyjson.com");
+  assert.equal(requests[1].headers.Authorization, `Bearer ${original.accessToken}`);
+  assert.equal(requests[2].client, clients[2]);
+  assert.equal(requests[2].headers, undefined);
+  assert.equal(requests[0].headers, undefined);
+  assert.equal(requests.length, 3);
+
+  await assert.rejects(instances[1].get("https://example.com/auth/me", {
+    signal: requests[1].signal,
+  }), { code: "unauthorized-request" });
+  await assert.rejects(instances[1].get("/auth/me", {
+    baseURL: "https://example.com",
+    signal: requests[1].signal,
+  }), { code: "unauthorized-request" });
+  assert.equal(requests.length, 3);
+});
+
+test("renueva automáticamente ante 401 y guarda el par antes de reintentar", async () => {
+  let storedAtRetry;
+  const updatedProfile = { ...profile, firstName: "Emilia" };
+  const { state, tokenService, requests } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/refresh": () => renewed,
+    "/auth/me": async ({ headers, intercepted, retried }) => {
+      if (headers.Authorization === `Bearer ${original.accessToken}`) throw httpError(401);
+      if (intercepted && retried) storedAtRetry = await tokenService.readTokens();
+      return updatedProfile;
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+
+  assert.deepEqual(requests.map(({ path }) => path), ["/auth/login", "/auth/me", "/auth/refresh", "/auth/me", "/auth/me"]);
+  assert.deepEqual(requests[2].body, { refreshToken: original.refreshToken });
+  assert.equal(requests[2].headers, undefined);
+  assert.equal(requests[3].intercepted, false);
+  assert.equal(requests[4].retried, true);
+  assert.equal(requests[4].headers.Authorization, `Bearer ${renewed.accessToken}`);
+  assert.deepEqual(storedAtRetry, renewed);
+  assert.deepEqual(state().user, updatedProfile);
+  assert.equal(state().error, null);
+});
+
+test("un segundo 401 de perfil termina el reintento sin iniciar otro refresh", async () => {
+  const { state, tokenService, requests } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/refresh": () => renewed,
+    "/auth/me": ({ intercepted }) => {
+      if (intercepted) throw httpError(401);
+      return profile;
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+  assert.equal(requests.filter(({ path }) => path === "/auth/refresh").length, 1);
+  assert.deepEqual(requests.filter(({ intercepted }) => intercepted).map(({ retried }) => retried), [false, true]);
+  assert.equal(state().error.code, "unauthorized-request");
+  assert.deepEqual(await tokenService.readTokens(), renewed);
+});
+
+test("agrupa solicitudes simultáneas y aprovecha una renovación ya completada para un 401 tardío", { timeout: 3000 }, async () => {
+  const refreshStarted = Promise.withResolvers();
+  const refreshResponse = Promise.withResolvers();
+  const requestsSent = Promise.withResolvers();
+  const late401 = Promise.withResolvers();
+  let firstRequests = 0;
+  const { state, requests } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/refresh": () => {
+      refreshStarted.resolve();
+      return refreshResponse.promise;
+    },
+    "/auth/me": ({ intercepted, retried }) => {
+      if (!intercepted || retried) return profile;
+      firstRequests += 1;
+      if (firstRequests === 3) {
+        requestsSent.resolve();
+        return late401.promise;
+      }
+      throw httpError(401);
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  const first = state().loadProfile();
+  const second = state().loadProfile();
+  const third = state().loadProfile();
+  await Promise.all([refreshStarted.promise, requestsSent.promise]);
+  const manual = state().refreshTokens();
+  // DummyJSON puede emitir el mismo JWT si renueva en el mismo segundo.
+  refreshResponse.resolve(original);
+  await Promise.all([first, second, manual]);
+  late401.reject(httpError(401));
+  await third;
+
+  assert.equal(requests.filter(({ path }) => path === "/auth/refresh").length, 1);
+  assert.equal(requests.filter(({ retried }) => retried).length, 3);
+  assert.equal(state().error, null);
+});
+
+test("un 401 al renovar elimina la sesión y no recurre al interceptor", async () => {
+  const { state, requests, tokenService } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/me": () => { throw httpError(401); },
+    "/auth/refresh": () => { throw httpError(401); },
+  });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+  assertSignedOut(state());
+  assert.equal(state().error.code, "invalid-session");
+  assert.equal(await tokenService.readTokens(), null);
+  assert.deepEqual(requests.map(({ path }) => path), ["/auth/login", "/auth/me", "/auth/refresh"]);
+});
+
+test("un 401 del login se trata como credenciales inválidas sin renovar", async () => {
+  const { state, requests } = setup({ "/auth/login": () => { throw httpError(401); } });
+  assert.equal(await state().login(credentials), false);
+  assert.equal(state().error.code, "invalid-credentials");
+  assert.deepEqual(requests.map(({ path }) => path), ["/auth/login"]);
+});
+
+test("un 400 inespecífico al renovar conserva los tokens guardados", async () => {
+  const { state, tokenService } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/me": () => { throw httpError(401); },
+    "/auth/refresh": () => { throw httpError(400); },
+  });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+  assert.equal(state().error.code, "unavailable");
+  assert.equal(state().isAuthenticated, true);
+  assert.deepEqual(await tokenService.readTokens(), original);
+});
+
+test("conserva la sesión y permite reintentar tras un fallo de red al renovar", async () => {
+  let online = false;
+  const { state, requests, tokenService } = setup({
+    "/auth/login": () => loginResponse,
+    "/auth/me": ({ headers }) => {
+      if (headers.Authorization === `Bearer ${original.accessToken}`) throw httpError(401);
+      return profile;
+    },
+    "/auth/refresh": () => {
+      if (!online) throw new AxiosError("detalle interno", "ERR_NETWORK");
+      return renewed;
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  await state().loadProfile();
+  assert.equal(state().error.code, "connection");
+  assert.equal(state().isAuthenticated, true);
+  assert.deepEqual(await tokenService.readTokens(), original);
+  assert.equal(requests.some(({ retried }) => retried), false);
+
+  online = true;
+  await state().loadProfile();
+  assert.equal(state().error, null);
+  assert.deepEqual(await tokenService.readTokens(), renewed);
+});
+
+test("cerrar sesión durante la renovación evita escribir tokens o reintentar la consulta antigua", { timeout: 3000 }, async () => {
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
+  const currentProfile = { ...profile, id: 8, username: "otra-cuenta" };
+  const { state, requests, tokenService } = setup({
+    "/auth/login": ({ body }) => body.username === credentials.username
+      ? loginResponse
+      : { ...currentProfile, ...original },
+    "/auth/me": () => { throw httpError(401); },
+    "/auth/refresh": () => {
+      started.resolve();
+      return response.promise;
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  const profileRequest = state().loadProfile();
+  await started.promise;
+  assert.equal(await state().logout(), true);
+  assertSignedOut(state());
+  assert.equal(await tokenService.readTokens(), null);
+  assert.equal(await state().login({ ...credentials, username: currentProfile.username }), true);
+  response.resolve(renewed);
+  await profileRequest;
+
+  assert.deepEqual(state().user, currentProfile);
+  assert.deepEqual(await tokenService.readTokens(), original);
+  assert.equal(requests[1].signal.aborted, true);
+  assert.equal(requests[2].signal.aborted, true);
+  assert.equal(requests.filter(({ path }) => path === "/auth/me").length, 1);
+});
+
+test("un perfil exitoso de la sesión anterior no reemplaza al de la nueva cuenta", { timeout: 3000 }, async () => {
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
+  const currentProfile = { ...profile, id: 8, username: "otra-cuenta" };
+  const { state } = setup({
+    "/auth/login": ({ body }) => body.username === credentials.username
+      ? loginResponse
+      : { ...currentProfile, ...original },
+    "/auth/me": () => {
+      started.resolve();
+      return response.promise;
+    },
+  });
+  assert.equal(await state().login(credentials), true);
+  const profileRequest = state().loadProfile();
+  await started.promise;
+  assert.equal(await state().logout(), true);
+  assert.equal(await state().login({ ...credentials, username: currentProfile.username }), true);
+  response.resolve(profile);
+  await profileRequest;
+  assert.deepEqual(state().user, currentProfile);
+  assert.equal(state().error, null);
+});
+
+test("termina una restauración sin respuesta y descarta el perfil tardío tras el reintento", { timeout: 3000 }, async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const lateProfile = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const currentProfile = { ...profile, id: 2, username: "otra-cuenta", email: "otra@example.com" };
+  let attempts = 0;
+  const { state, tokenService, requests } = setup({ "/auth/me": () => {
+    attempts += 1;
+    if (attempts === 1) {
+      started.resolve();
+      return lateProfile.promise;
+    }
+    return currentProfile;
+  } });
+  await tokenService.saveTokens(original);
+
+  const restore = state().restoreSession();
+  await started.promise;
+  t.mock.timers.tick(35_000);
+  assert.equal(await restore, false);
+  assert.equal(requests[0].signal.aborted, true);
+  assert.equal(state().hydrationStatus, "error");
+  assert.equal(state().isLoading, false);
+  assert.equal(state().error.code, "restore-timeout");
+  assertSignedOut(state());
+  assert.deepEqual(await tokenService.readTokens(), original);
+
+  assert.equal(await state().restoreSession(), true);
+  lateProfile.resolve(profile);
+  await new Promise(setImmediate);
+  assert.deepEqual(state().user, currentProfile);
+});
+
+test("el arranque sin red mantiene el acceso protegido y conserva tokens para reintentar", async () => {
+  let online = false;
+  const { state, tokenService, requests } = setup({
+    "/auth/me": () => {
+      if (!online) throw new AxiosError("offline", "ERR_NETWORK");
+      return profile;
+    },
+  });
+  await tokenService.saveTokens(original);
+  assert.equal(await state().restoreSession(), false);
+  assertSignedOut(state());
+  assert.equal(state().hydrationStatus, "error");
+  assert.equal(state().error.code, "connection");
+  assert.deepEqual(requests.map(({ path }) => path), ["/auth/me"]);
+  assert.deepEqual(await tokenService.readTokens(), original);
+
+  online = true;
+  assert.equal(await state().restoreSession(), true);
+  assert.equal(state().isAuthenticated, true);
+  assert.deepEqual(state().user, profile);
+});
+
+test("libera la lectura de SecureStore para reintentar tras superar su plazo", { timeout: 3000 }, async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { state, tokenService, secureStore, requests } = setup({ "/auth/me": () => profile });
+  await tokenService.saveTokens(original);
+  const reading = Promise.withResolvers();
+  const read = t.mock.method(secureStore, "getItemAsync", () => {
+    reading.resolve();
+    return new Promise(() => {});
+  });
+
+  const restore = state().restoreSession();
+  await reading.promise;
+  t.mock.timers.tick(8_000);
+  assert.equal(await restore, false);
+  assert.equal(state().error.code, "storage-read");
+  assert.equal(state().hydrationStatus, "error");
+  assert.deepEqual(requests, []);
+
+  read.mock.restore();
+  assert.equal(await state().restoreSession(), true);
+  assert.deepEqual(state().user, profile);
+});
+
+test("tras un borrado lento, ofrece un error de limpieza y mantiene el orden al reintentar", { timeout: 3000 }, async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { state, tokenService, secureStore } = setup({ "/auth/login": () => loginResponse });
+  assert.equal(await state().login(credentials), true);
+  const pending = Promise.withResolvers();
+  const remove = secureStore.deleteItemAsync;
+  const deletion = t.mock.method(secureStore, "deleteItemAsync", async (key) => {
+    await pending.promise;
+    await remove(key);
+  });
+
+  const ending = state().logout();
+  assertSignedOut(state());
+  assert.equal(state().isLoggingOut, true);
+  t.mock.timers.tick(8_000);
+  assert.equal(await ending, false);
+  assert.equal(state().isLoggingOut, false);
+  assert.equal(state().error.code, "storage-delete");
+
+  deletion.mock.restore();
+  const retry = state().logout();
+  pending.resolve();
+  assert.equal(await retry, true);
+  assert.equal(await tokenService.readTokens(), null);
+});
 
 test("valida ambos campos con mensajes en español y conserva la contraseña exacta", () => {
   const result = schemas.loginSchema.safeParse({ username: "  ", password: "" });
@@ -112,8 +460,8 @@ test("inicia sesión en DummyJSON, guarda los tokens y conserva solo los campos 
   assert.equal(await state().login({ username: " emilys ", password: " emilyspass " }), true);
   assert.equal(requests[0].client, clients[0]);
   assert.equal(requests[0].client.baseURL, "https://dummyjson.com");
-  assert.notEqual(clients[0], clients[1]);
-  assert.equal(clients[1].headers.Authorization, undefined);
+  assert.notEqual(clients[0], clients[2]);
+  assert.equal(clients[2].headers.Authorization, undefined);
   assert.equal(requests[0].path, "/auth/login");
   assert.deepEqual(requests[0].body, { username: "emilys", password: " emilyspass " });
   assert.deepEqual(await tokenService.readTokens(), original);
